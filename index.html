@@ -12,9 +12,9 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
   :root{
-    --pcb:#0a1d18; --pcb-2:#0f2a23; --trace:#163d33; --card:#11302a; --card-2:#153a32;
+    --pcb:#0a1d18; --trace:#163d33; --card:#11302a; --card-2:#153a32;
     --edge:#24594b; --ink:#e7f4ee; --muted:#9bbcb0; --copper:#d9904f; --copper-2:#f0b27a;
-    --lit:#ffd75e; --ok:#3ee39b; --bad:#ff5f5f; --reveal:#7cc4ff;
+    --lit:#ffd75e; --ok:#3ee39b; --bad:#ff5f5f;
     --r:12px; --font:"IBM Plex Sans Thai",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
   }
   *{box-sizing:border-box}
@@ -31,9 +31,8 @@
   }
   button{font:inherit;color:inherit}
   .katex{font-size:1.06em}
-  .wrap{max-width:1200px;margin:0 auto;padding:20px}
+  .wrap{max-width:1040px;margin:0 auto;padding:20px}
 
-  /* top bar */
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
        padding:14px 20px;border-bottom:1px solid var(--edge);background:rgba(8,22,18,.85);backdrop-filter:blur(6px);
        position:sticky;top:0;z-index:30}
@@ -52,7 +51,6 @@
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.power{background:linear-gradient(180deg,#f5c04e,#d98f1f);color:#231300;border-color:#ffd47a;font-size:17px;padding:10px 22px;
              box-shadow:0 0 18px rgba(255,200,80,.35)}
-  .btn.power:hover:not(:disabled){filter:brightness(1.08);background:linear-gradient(180deg,#f5c04e,#d98f1f)}
   .btn.ghost{background:transparent}
   .btn.small{padding:5px 10px;font-size:13px}
 
@@ -64,7 +62,7 @@
   .hero p{margin:0 0 10px;color:var(--muted)}
   .steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
   .steps li{display:flex;gap:12px;align-items:flex-start}
-  .steps b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--copper);color:#1c0e00;font-family:var(--mono)}
+  .steps b.k{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--copper);color:#1c0e00;font-family:var(--mono)}
   .zone{margin-bottom:26px}
   .zone h3{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px}
   .zone h3 .tag{font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:6px;background:var(--copper);color:#1c0e00}
@@ -87,58 +85,46 @@
   .lvtitle{margin:0;font-size:22px}
   .lvcode{font-family:var(--mono);color:var(--copper-2);font-size:13px}
   .stmt{margin-top:8px;background:#0c241e;border:1px dashed var(--copper);border-radius:10px;padding:10px 14px}
-  .stmt .bossnote{display:block;margin-top:6px;color:#ffb4a8;font-size:14px}
   .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .bolts{display:flex;gap:4px;font-size:20px}
-  .bolts span{filter:drop-shadow(0 0 4px rgba(255,215,94,.6))}
-  .bolts span.used{filter:grayscale(1);opacity:.3}
-  .wired{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .meter{font-family:var(--mono);font-size:13px;color:var(--muted);background:#0c241e;border:1px solid var(--edge);border-radius:999px;padding:5px 12px}
+  .meter b{color:var(--ink)}
+  .meter.miss b{color:#ffb0a8}
+  .progress{height:6px;border-radius:999px;background:#0c241e;border:1px solid var(--edge);overflow:hidden;margin-bottom:12px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--lit));transition:width .4s}
 
-  .board{position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:110px;
-         background:rgba(10,29,24,.75);border:1px solid var(--edge);border-radius:16px;padding:22px 22px 22px 22px}
-  .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
-  .colh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-family:var(--mono)}
-  .col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
-  .ln{position:relative;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:10px 16px 10px 44px;cursor:pointer;
-      user-select:none;-webkit-user-select:none;transition:border-color .15s, box-shadow .2s, background .2s}
-  .ln:hover{border-color:var(--copper)}
-  .ln .num{position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:6px;background:#0b211c;border:1px solid var(--edge);
-           display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
-  .ln .sock{display:flex;justify-content:flex-end;margin-top:6px;min-height:26px}
-  .plug{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 4px 2px 10px;border-radius:999px;
-        border:1px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
-  .plug .x{border:0;background:transparent;cursor:pointer;width:20px;height:20px;border-radius:50%;line-height:1;color:var(--muted)}
-  .plug .x:hover{background:rgba(255,255,255,.12);color:#fff}
-  .empty{font-size:13px;color:#6f9488;font-style:italic}
-  .port{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#1a120a;border:3px solid var(--copper);
-        z-index:3;touch-action:none;cursor:crosshair}
-  .ln .port{right:-10px}
-  .rs .port{left:-10px}
-  .ln.sel{border-color:var(--lit);box-shadow:0 0 0 2px rgba(255,215,94,.35)}
-  .ln.lit{border-color:var(--ok);background:#123a2c;box-shadow:0 0 16px rgba(62,227,155,.25);cursor:default}
-  .ln.lit .port{background:var(--lit);border-color:var(--lit);box-shadow:0 0 10px var(--lit)}
-  .ln.lit .num{background:var(--ok);color:#03210f;border-color:var(--ok)}
-  .ln.short{border-color:var(--bad);background:#3a1818;animation:shake .4s}
-  .ln.short .port{background:var(--bad);border-color:var(--bad)}
-  .ln.reveal{border-color:var(--reveal);background:#132f40}
+  .board{background:rgba(10,29,24,.75);border:1px solid var(--edge);border-radius:16px;padding:20px;position:relative}
+  .board::before{content:"";position:absolute;left:33px;top:30px;bottom:30px;width:3px;background:#1f4a3f;border-radius:3px}
+  .lines{display:flex;flex-direction:column;gap:10px;position:relative}
+  .ln{position:relative;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:10px 16px 10px 48px;transition:.25s}
+  .ln .num{position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;background:#0b211c;border:2px solid var(--edge);
+           display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--muted);transition:.25s}
+  .ln.future{opacity:.38}
+  .ln.cur{border-color:var(--lit);box-shadow:0 0 0 2px rgba(255,215,94,.25)}
+  .ln.cur .num{border-color:var(--lit);color:var(--lit)}
+  .ln.done{border-color:#2f7d66;background:#123a2c}
+  .ln.done .num{background:var(--ok);border-color:var(--ok);color:#03210f;box-shadow:0 0 10px rgba(62,227,155,.7)}
+  .ln.flash{animation:litup .7s ease-out}
+  @keyframes litup{0%{box-shadow:0 0 0 0 rgba(255,215,94,.9)}100%{box-shadow:0 0 22px 6px rgba(255,215,94,0)}}
+  .because{margin-top:4px;font-size:14px;color:var(--lit)}
+  .because .first{color:var(--ok);font-size:12px;margin-left:6px}
+  .because .retry{color:#ffb0a8;font-size:12px;margin-left:6px}
+  .lnote{font-size:13px;color:var(--muted)}
+  .ask{margin:10px 0 2px;font-size:14px;color:var(--lit);font-weight:600}
+
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .opt{position:relative;text-align:left;background:#0d2721;border:1px solid var(--edge);border-left:4px solid var(--copper);border-radius:10px;
+       padding:10px 12px 10px 40px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:3px}
+  .opt:hover:not(:disabled){border-color:var(--copper-2);background:#133229;transform:translateY(-1px)}
+  .opt .key{position:absolute;left:10px;top:10px;width:22px;height:22px;border-radius:6px;background:#1a120a;border:1px solid var(--copper);
+            display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--copper-2)}
+  .opt .olbl{font-weight:600;font-size:15px}
+  .opt .ofull{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .opt.wrong{border-color:var(--bad);border-left-color:var(--bad);background:#2c1515;cursor:not-allowed;animation:shake .4s}
+  .opt.wrong .key{border-color:var(--bad);color:var(--bad)}
+  .opt.wrong .olbl{text-decoration:line-through;text-decoration-color:rgba(255,95,95,.7)}
+  .opt.right{border-color:var(--ok);border-left-color:var(--ok);background:#0f3324}
+  .opt:disabled{cursor:default}
   @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-
-  .rs{position:relative;background:var(--card);border:1px solid var(--edge);border-left:4px solid var(--c);border-radius:10px;
-      padding:9px 36px 9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;font-size:15px;transition:.15s}
-  .rs:hover,.rs.hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
-  .rs .port{border-color:var(--c)}
-  .rs.sel{box-shadow:0 0 0 2px var(--lit)}
-  .rs.used .port{background:var(--c)}
-  .rs .info{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;
-            border:1px solid var(--edge);background:#0b211c;cursor:pointer;font-size:12px;color:var(--muted)}
-  .rs .info:hover{color:#fff;border-color:var(--copper)}
-
-  path.wire{fill:none;stroke-width:3.5;stroke-linecap:round;opacity:.9}
-  path.wire.lit{stroke:var(--lit)!important;stroke-width:4.5;filter:drop-shadow(0 0 5px var(--lit));stroke-dasharray:10 8;animation:flow .6s linear infinite}
-  path.wire.short{stroke:var(--bad)!important;stroke-width:4.5;stroke-dasharray:4 6}
-  path.wire.reveal{stroke:var(--reveal)!important}
-  path.wire.temp{stroke:var(--lit);stroke-dasharray:6 6;opacity:.8}
-  @keyframes flow{to{stroke-dashoffset:-18}}
 
   .spark{position:fixed;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;pointer-events:none;z-index:50;
          background:radial-gradient(circle,#fff 0,#ffd75e 25%,#ff5f5f 50%,transparent 70%);animation:spark .6s ease-out forwards}
@@ -148,7 +134,6 @@
   .status{background:rgba(17,48,42,.92);border:1px solid var(--edge);border-radius:var(--r);padding:12px 16px;min-height:64px}
   .status.err{border-color:var(--bad);background:#2c1515}
   .status.ok{border-color:var(--ok);background:#0f3324}
-  .status .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
   .bulb{width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
         background:rgba(17,48,42,.92);border:1px solid var(--edge);border-radius:var(--r);padding:8px}
   .bulb .glass{width:56px;height:56px;border-radius:50%;background:#20332e;border:2px solid #3d5d54;display:grid;place-items:center;
@@ -169,17 +154,17 @@
   .gsec h4{margin:16px 0 8px;color:var(--copper-2);font-size:15px}
   .gitem{border:1px solid var(--edge);border-radius:10px;padding:8px 12px;margin-bottom:8px;background:var(--card)}
   .gitem b{display:block;font-size:14px;margin-bottom:2px}
-  .gitem.flash{border-color:var(--lit);box-shadow:0 0 0 2px rgba(255,215,94,.4)}
 
   /* modal */
   .modal{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}
   .modal.open{display:grid}
   .mbox{width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f2a23;border:2px solid var(--copper);border-radius:16px;padding:22px}
   .mbox h2{margin:0 0 4px}
-  .bigstars{font-size:40px;color:var(--lit);letter-spacing:6px;margin:6px 0 10px}
+  .bigstars{font-size:40px;color:var(--lit);letter-spacing:6px;margin:6px 0 4px}
   .bigstars .off{color:#3d5d54}
   .sumlist{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
   .sumlist li{display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:8px 12px}
+  .sumlist li.missed{border-color:#7a3b3b}
   .sumlist .n{font-family:var(--mono);color:var(--muted)}
   .sumlist .why{font-size:14px;color:var(--lit);margin-top:2px}
   .sumlist .note{font-size:13px;color:var(--muted)}
@@ -189,10 +174,11 @@
 
   @media (max-width:820px){
     .hero{grid-template-columns:1fr}
-    .board{column-gap:38px;padding:14px 12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-    .ln{padding:8px 12px 8px 36px;font-size:14px}
-    .ln .num{left:7px;width:22px;height:22px}
-    .rs{font-size:13px;padding:8px 30px 8px 12px}
+    .opts{grid-template-columns:1fr}
+    .board{padding:12px}
+    .board::before{left:25px}
+    .ln{padding:8px 12px 8px 42px;font-size:15px}
+    .ln .num{left:8px}
     .under{grid-template-columns:1fr}
     .bulb{width:auto;flex-direction:row}
     .brand h1{font-size:17px}
@@ -219,17 +205,17 @@
 <main class="wrap" id="home">
   <div class="hero">
     <div class="panel">
-      <h2>ต่อสายให้ครบ แล้ว<span>จ่ายไฟ</span>ให้บทพิสูจน์</h2>
-      <p>บทพิสูจน์แต่ละบรรทัดต้องมีเหตุผลรองรับ ถ้าต่อสายไปผิดเหตุผล ไฟจะช็อตตรงนั้นทันที
-         ต่อถูกครบทุกบรรทัดแล้วหลอดไฟ <b>QED</b> จะสว่าง</p>
-      <p>เหตุผลหนึ่งข้อต่อได้หลายบรรทัด และมี<b>ขั้วหลอก</b>ปนอยู่ บางขั้วเป็นข้อความที่ฟังดูดีแต่<b>เป็นเท็จ</b></p>
+      <h2>เลือกเหตุผลให้ถูก แล้ว<span>ไฟจะวิ่ง</span>ไปทีละบรรทัด</h2>
+      <p>บทพิสูจน์แต่ละบรรทัดต้องมีเหตุผลรองรับ เลือกเหตุผลที่ถูกจาก 4 ตัวเลือก
+         บรรทัดนั้นจะติดไฟแล้วไปต่อบรรทัดถัดไป ผ่านครบทุกบรรทัดแล้วหลอดไฟ <b>QED</b> จะสว่าง</p>
+      <p>ระวัง: บางตัวเลือกเป็นข้อความที่ฟังดูดีแต่<b>เป็นเท็จ</b></p>
     </div>
     <div class="panel">
       <ul class="steps">
-        <li><b>1</b><div><b style="all:unset;font-weight:600">ลากสาย</b> จากบรรทัดทางซ้ายไปยังเหตุผลทางขวา หรือแตะบรรทัดหนึ่งครั้งแล้วแตะเหตุผล</div></li>
-        <li><b>2</b><div>กด <b style="all:unset;font-weight:600">⚡ จ่ายไฟ</b> กระแสจะไหลตรวจจากบรรทัดบนลงล่าง และหยุดที่สายผิดเส้นแรก</div></li>
-        <li><b>3</b><div>มีไฟ 3 ครั้งต่อด่าน: สำเร็จในครั้งแรกได้ ★★★, ครั้งที่สอง ★★, ครั้งที่สาม ★</div></li>
-        <li><b>?</b><div>กดปุ่ม <b style="all:unset;font-weight:600">?</b> บนขั้วเหตุผลเพื่อเปิดข้อความเต็มในคู่มือ</div></li>
+        <li><b class="k">1</b><div>อ่านบรรทัดที่มีกรอบสีเหลือง แล้วถามตัวเองว่า "บรรทัดนี้ได้มาจากอะไร"</div></li>
+        <li><b class="k">2</b><div>เลือกเหตุผล 1 ใน 4 ข้อ ถ้าตอบผิด จะมีคำอธิบายว่าทำไม แล้วเลือกใหม่ได้</div></li>
+        <li><b class="k">3</b><div>ดาวคิดจากบรรทัดที่ตอบถูกในครั้งแรก: ≥ 90% ได้ ★★★, ≥ 70% ได้ ★★, ผ่านด่านได้ ★</div></li>
+        <li><b class="k">?</b><div>ทบทวนนิยามและทฤษฎีบทได้ทุกเมื่อที่ปุ่ม 📘 คู่มือเหตุผล</div></li>
       </ul>
     </div>
   </div>
@@ -250,19 +236,13 @@
       <div class="stmt" id="lvStmt"></div>
     </div>
     <div class="controls">
-      <div class="bolts" id="bolts" title="จำนวนครั้งที่จ่ายไฟได้"></div>
-      <span class="wired" id="wired"></span>
+      <span class="meter" id="mStep"></span>
+      <span class="meter miss" id="mMiss"></span>
       <button class="btn small" id="restartBtn" type="button">↺ เริ่มด่านใหม่</button>
-      <button class="btn power" id="powerBtn" type="button">⚡ จ่ายไฟ</button>
     </div>
   </div>
-
-  <div class="board" id="board">
-    <svg id="wires" aria-hidden="true"></svg>
-    <div class="col" id="linesCol"><p class="colh">บรรทัดในบทพิสูจน์</p><div class="col" id="lines"></div></div>
-    <div class="col" id="reasonsCol"><p class="colh">ขั้วเหตุผล</p><div class="col" id="reasons"></div></div>
-  </div>
-
+  <div class="progress"><i id="bar"></i></div>
+  <div class="board"><div class="lines" id="lines"></div></div>
   <div class="under">
     <div class="status" id="status"></div>
     <div class="bulb" id="bulb"><div class="glass">QED</div><small>หลอด QED</small></div>
@@ -463,11 +443,9 @@ const LEVELS = [
     ],
     trapsAll:{TX:'ข้อความนี้แทบเป็นสิ่งเดียวกับที่กำลังพิสูจน์ การอ้างจึงเป็นการให้เหตุผลวนกลับ'}},
 
-  { id:'X1', zone:'X', boss:true, title:'วงจรเสีย #1: ตัวหารของจำนวนเฉพาะสัมพัทธ์',
+  { id:'X1', zone:'X', boss:true, title:'ท้าทาย #1: ตัวหารของจำนวนเฉพาะสัมพัทธ์',
     stmt:T`ถ้า $\gcd(a,m)=1$ และ $b\mid a$ จงแสดงว่า $\gcd(b,m)=1$`,
-    bossNote:'มีคนต่อสายมาให้แล้ว แต่มีสายผิดซ่อนอยู่ 3 เส้น หาให้เจอแล้วต่อใหม่',
     decoys:['L3','FAKE4','L7','TM'],
-    prewired:['HYP','BEZ','L3','ALG','FAKE4','GP'],
     lines:[
       {t:T`สมมติ $\gcd(a,m)=1$ และ $b\mid a$`, r:'HYP'},
       {t:T`มี $x,y$ ที่ทำให้ $1=ax+my$`, r:['T1','BEZ']},
@@ -476,11 +454,9 @@ const LEVELS = [
       {t:T`ดังนั้น $\gcd(b,m)=1$`, r:'T1'},
       {t:T`นั่นคือ $b$ และ $m$ เป็นจำนวนเฉพาะสัมพัทธ์`, r:'RP', traps:{GP:'การที่ gcd เป็นบวกไม่ได้ให้ชื่อ "จำนวนเฉพาะสัมพัทธ์" ต้องใช้นิยามโดยตรง'}},
     ]},
-  { id:'X2', zone:'X', boss:true, title:'วงจรเสีย #2: ดึงตัวคูณร่วมออกจาก gcd',
+  { id:'X2', zone:'X', boss:true, title:'ท้าทาย #2: ดึงตัวคูณร่วมออกจาก gcd',
     stmt:T`ให้ $m\in\mathbb N$ จงแสดงว่า $\gcd(ma,mb)=m\cdot\gcd(a,b)$`,
-    bossNote:'สายผิดซ่อนอยู่ 3 เส้น ระวัง: บางขั้วเป็นข้อความเท็จ',
     decoys:['FAKE3','G2','L5','TD'],
-    prewired:['HYP','G1','FAKE3','G2','BEZ','ALG','G1','L5','L6'],
     lines:[
       {t:T`ให้ $d=\gcd(a,b)$ และ $e=\gcd(ma,mb)$`, r:'HYP'},
       {t:T`$d\mid a$ และ $d\mid b$`, r:'G1'},
@@ -497,27 +473,38 @@ const LEVELS = [
 const ZONES = [
   {key:'A', tag:'ZONE A', title:'คำนวณ gcd', desc:'อุ่นเครื่อง: ให้เหตุผลกับการคำนวณตัวเลขจริง'},
   {key:'B', tag:'ZONE B', title:'พิสูจน์ทฤษฎีบท', desc:'ต่อสายบทพิสูจน์ทฤษฎีบทในหัวข้อ 2.3'},
-  {key:'X', tag:'BOSS', title:'วงจรเสีย', desc:'สายต่อมาแล้วแต่มีเส้นผิด จงหาและซ่อม'},
+  {key:'X', tag:'CHALLENGE', title:'ด่านท้าทาย', desc:'ตัวหลอกมีข้อความเท็จปนมากขึ้น อ่านให้ดีก่อนเลือก'},
 ];
-const PALETTE = ['#e8955a','#5fc7e8','#c58cf2','#7be07b','#f27fae','#f2d35b','#59d6bd','#a3a8ff','#ff9f7a','#b9e35b','#e3a6ff','#6fb7ff','#ffcf8a'];
+
+
+/* ไม่นำมาเป็นตัวหลอก: ทฤษฎีบทที่ด่านนั้นกำลังพิสูจน์ (อ้างวนกลับ) และเหตุผลที่อาจตีความว่าถูกได้ในบางบรรทัด */
+const AVOID_LEVEL = {B1:['COR'],B2:['T1'],B3:['TD'],B4:['T4C'],B5:['T4A'],B6:['T4D'],B7:['TR'],X1:['T4B'],X2:['TM']};
+const AVOID_LINE = {
+  'A1:3':['G1'],'A1:4':['CD'],'A1:5':['L7'],'A2:1':['ALG'],'A2:2':['ALG'],'A2:3':['G1'],
+  'A3:7':['BEZ'],'A3:8':['ALG'],'A4:1':['DIV'],'A4:6':['TM'],
+  'B1:4':['DIV'],'B2:4':['CD'],'B3:2':['CD'],'B4:4':['ALG'],
+  'B6:2':['ALG'],'B6:3':['DIV'],'B6:5':['ALG'],'B6:7':['ALG'],
+  'B7:2':['CD'],'B7:4':['G1'],'B7:6':['CD'],'B7:10':['L6'],
+  'X1:3':['ALG'],'X2:2':['CD'],'X2:7':['CD'],'X2:9':['GP'],
+};
 
 /* ---------------- Utilities ---------------- */
 const $ = s => document.querySelector(s);
 const arr = x => Array.isArray(x) ? x : [x];
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function math(el){
   if(window.renderMathInElement){
     try{ renderMathInElement(el,{delimiters:[{left:'$',right:'$',display:false}],throwOnError:false}); }catch(e){}
   }
 }
-const KEY='nt1-gcd-circuit-v1';
+const KEY='nt1-gcd-circuit-v2';
 function loadProg(){ try{ return Object.assign({stars:{},unlockAll:false}, JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ return {stars:{},unlockAll:false}; } }
 function saveProg(){ try{ localStorage.setItem(KEY, JSON.stringify(prog)); }catch(e){} }
 let prog = loadProg();
 const correct = (line,rid) => arr(line.r).includes(rid);
 const unlocked = i => prog.unlockAll || i===0 || (LEVELS[i-1].id in prog.stars);
 const starStr = n => '★'.repeat(n)+'☆'.repeat(3-n);
+const KEYS = ['ก','ข','ค','ง'];
 
 function updateBank(){
   const got = LEVELS.reduce((s,L)=>s+(prog.stars[L.id]||0),0);
@@ -526,7 +513,7 @@ function updateBank(){
 
 /* ---------------- Home ---------------- */
 function showHome(){
-  S = null;
+  S = null; closeModal();
   $('#play').classList.add('hidden'); $('#home').classList.remove('hidden');
   const map = $('#map');
   map.innerHTML = ZONES.map(z => `
@@ -535,7 +522,7 @@ function showHome(){
       <p class="zdesc">${z.desc}</p>
       <div class="tiles">${LEVELS.map((L,i)=> L.zone!==z.key ? '' : `
         <button type="button" class="tile ${L.boss?'boss':''} ${unlocked(i)?'':'locked'} ${(L.id in prog.stars)?'done':''}" data-i="${i}" ${unlocked(i)?'':'disabled'}>
-          <span class="tcode">ด่าน ${L.id}</span>
+          <span class="tcode">ด่าน ${L.id} • ${L.lines.length} บรรทัด</span>
           <span class="ttl">${L.title}</span>
           <span class="tstars">${(L.id in prog.stars)? starStr(prog.stars[L.id]) : (unlocked(i)?'ยังไม่ผ่าน':'ล็อกอยู่')}</span>
         </button>`).join('')}</div>
@@ -546,278 +533,145 @@ function showHome(){
   window.scrollTo(0,0);
 }
 
+/* ---------------- Options ---------------- */
+function makeOptions(L, k){
+  const line = L.lines[k];
+  const acc = arr(line.r);
+  const right = acc[Math.floor(Math.random()*acc.length)];
+  const avoid = new Set([...acc, ...(AVOID_LEVEL[L.id]||[]), ...(AVOID_LINE[`${L.id}:${k+1}`]||[])]);
+  const picked = [];
+  const take = ids => { for(const id of ids){ if(picked.length>=3) return; if(R[id] && !avoid.has(id) && !picked.includes(id)) picked.push(id); } };
+  take(shuffle(Object.keys(line.traps||{})));
+  const used = [];
+  L.lines.forEach(l => arr(l.r).forEach(id => { if(!used.includes(id)) used.push(id); }));
+  take(shuffle([...(L.decoys||[]), ...used.filter(id=>!(L.decoys||[]).includes(id))]));
+  take(shuffle(Object.keys(R)));
+  return shuffle([right, ...picked]);
+}
+
 /* ---------------- Play ---------------- */
-let S = null;      // play state
-let drag = null;   // pointer gesture
+let S = null;
 
 function startLevel(i){
-  const L = LEVELS[i];
   closeModal();
-  const ids = [];
-  const add = id => { if(id && !ids.includes(id)) ids.push(id); };
-  L.lines.forEach(l => arr(l.r).forEach(add));
-  (L.decoys||[]).forEach(add);
-  (L.prewired||[]).forEach(add);
-  const order = shuffle(ids);
-  const color = {}; order.forEach((id,k)=> color[id]=PALETTE[k%PALETTE.length]);
-  S = { i, L, order, color,
-        wires: L.prewired ? L.prewired.slice() : L.lines.map(()=>null),
-        lit: L.lines.map(()=>false), bad:-1, attempts:0, status:'play', busy:false, sel:null, selR:null };
-
+  const L = LEVELS[i];
+  S = { i, L, k:0, opts: makeOptions(L,0), tried:[], chosen:[], missed:L.lines.map(()=>false), mistakes:0, busy:false, done:false };
   $('#home').classList.add('hidden'); $('#play').classList.remove('hidden');
   $('#lvCode').textContent = `ด่าน ${L.id} • ${ZONES.find(z=>z.key===L.zone).title}`;
   $('#lvTitle').textContent = L.title;
-  $('#lvStmt').innerHTML = `<b>โจทย์:</b> ${L.stmt}${L.bossNote?`<span class="bossnote">⚠ ${L.bossNote}</span>`:''}`;
+  $('#lvStmt').innerHTML = `<b>โจทย์:</b> ${L.stmt}`;
   math($('#lvStmt'));
-
-  const lines = $('#lines');
-  lines.innerHTML = L.lines.map((l,k)=>`
-    <div class="ln" data-i="${k}">
-      <span class="num">${k+1}</span>
-      <div class="txt">${l.t}</div>
-      <div class="sock"></div>
-      <span class="port" title="ลากจากจุดนี้"></span>
-    </div>`).join('');
-  math(lines);
-
-  const rs = $('#reasons');
-  rs.innerHTML = order.map(id=>`
-    <div class="rs" data-id="${id}" style="--c:${color[id]}">
-      <span class="port"></span>
-      <span class="lbl">${R[id].label}</span>
-      <button type="button" class="info" data-info="${id}" aria-label="ดูข้อความเต็ม">?</button>
-    </div>`).join('');
-  math(rs);
-
   $('#bulb').classList.remove('on');
-  setStatus('info', L.boss
-    ? 'ตรวจสายที่ต่อไว้ทีละเส้น ถอดสายที่สงสัยด้วยปุ่ม ✕ แล้วต่อใหม่ หรือกดจ่ายไฟเพื่อหาสายเสียเส้นแรก'
-    : 'เริ่มต่อสาย: ลากจากบรรทัดไปยังเหตุผล หรือแตะบรรทัดแล้วแตะเหตุผล');
-  refresh();
+  setStatus('info', 'เลือกเหตุผลที่รองรับบรรทัดที่มีกรอบสีเหลือง');
+  render();
   window.scrollTo(0,0);
-  requestAnimationFrame(drawWires);
-  setTimeout(drawWires, 300);
 }
 
-function canEdit(k){ return S && S.status==='play' && !S.busy && !S.lit[k]; }
-
-function refresh(){
-  if(!S) return;
+function render(){
   const {L} = S;
-  document.querySelectorAll('.ln').forEach(el=>{
-    const k = +el.dataset.i;
-    el.classList.toggle('lit', S.lit[k] && S.status!=='reveal');
-    el.classList.toggle('reveal', S.status==='reveal');
-    el.classList.toggle('short', S.bad===k);
-    el.classList.toggle('sel', S.sel===k);
-    const sock = el.querySelector('.sock');
-    const rid = S.wires[k] || '';
-    if(sock.dataset.rid !== rid || sock.dataset.locked !== String(!canEdit(k))){
-      sock.dataset.rid = rid; sock.dataset.locked = String(!canEdit(k));
-      sock.innerHTML = rid
-        ? `<span class="plug" style="--c:${S.color[rid]}">เพราะ: ${R[rid].label}${canEdit(k)?`<button type="button" class="x" data-unplug="${k}" aria-label="ถอดสาย">✕</button>`:''}</span>`
-        : `<span class="empty">ยังไม่ต่อสาย</span>`;
-      math(sock);
+  const box = $('#lines');
+  box.innerHTML = L.lines.map((l,k)=>{
+    const st = k < S.k || S.done ? 'done' : k===S.k ? 'cur' : 'future';
+    let extra = '';
+    if(st==='done'){
+      const rid = S.chosen[k];
+      extra = `<div class="because">เพราะ: ${R[rid].label}${S.missed[k]?'<span class="retry">(ตอบใหม่)</span>':'<span class="first">✓ ถูกครั้งแรก</span>'}</div>`
+            + (l.note ? `<div class="lnote">${l.note}</div>` : '');
+    } else if(st==='cur'){
+      extra = `<div class="ask">บรรทัดนี้เป็นจริงเพราะอะไร?</div>
+        <div class="opts">${S.opts.map((id,j)=>{
+          const w = S.tried.includes(id);
+          return `<button type="button" class="opt ${w?'wrong':''}" data-id="${id}" ${w?'disabled':''}>
+            <span class="key">${KEYS[j]}</span>
+            <span class="olbl">${R[id].label}</span>
+            ${R[id].fake ? '' : `<span class="ofull">${R[id].full}</span>`}
+          </button>`; }).join('')}</div>`;
     }
-  });
-  document.querySelectorAll('.rs').forEach(el=>{
-    const id = el.dataset.id;
-    el.classList.toggle('used', S.wires.includes(id));
-    el.classList.toggle('sel', S.selR===id);
-  });
-  const n = L.lines.length, w = S.wires.filter(Boolean).length;
-  $('#wired').textContent = `ต่อสายแล้ว ${w}/${n}`;
-  $('#bolts').innerHTML = [0,1,2].map(k=>`<span class="${k<S.attempts?'used':''}">⚡</span>`).join('');
-  $('#powerBtn').disabled = S.status!=='play' || S.busy || w<n;
-  $('#restartBtn').disabled = S.busy;
-  drawWires();
+    return `<div class="ln ${st}" data-k="${k}"><span class="num">${k+1}</span><div class="txt">${l.t}</div>${extra}</div>`;
+  }).join('');
+  math(box);
+  box.querySelectorAll('.opt:not(:disabled)').forEach(b => b.addEventListener('click', ()=> choose(b.dataset.id, b)));
+  const n = L.lines.length, doneN = S.done ? n : S.k;
+  $('#mStep').innerHTML = `บรรทัด <b>${Math.min(S.k+1,n)}/${n}</b>`;
+  $('#mMiss').innerHTML = `ตอบผิด <b>${S.mistakes}</b>`;
+  $('#bar').style.width = (100*doneN/n)+'%';
 }
 
-function portXY(el, side){
-  const b = $('#board').getBoundingClientRect();
-  const p = el.querySelector('.port').getBoundingClientRect();
-  return {x: p.left + p.width/2 - b.left, y: p.top + p.height/2 - b.top};
-}
-function curve(a, b){
-  const dx = Math.max(40, Math.abs(b.x-a.x)*0.5);
-  return `M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`;
-}
-function drawWires(){
-  if(!S) return;
-  const svg = $('#wires');
-  let html = '';
-  S.wires.forEach((rid,k)=>{
-    if(!rid) return;
-    const ln = document.querySelector(`.ln[data-i="${k}"]`);
-    const rs = document.querySelector(`.rs[data-id="${rid}"]`);
-    if(!ln||!rs) return;
-    const cls = S.status==='reveal' ? 'reveal' : S.bad===k ? 'short' : S.lit[k] ? 'lit' : '';
-    html += `<path class="wire ${cls}" stroke="${S.color[rid]}" d="${curve(portXY(ln),portXY(rs))}"/>`;
-  });
-  if(drag && drag.moved){
-    const ln = document.querySelector(`.ln[data-i="${drag.i}"]`);
-    const b = $('#board').getBoundingClientRect();
-    html += `<path class="wire temp" d="${curve(portXY(ln),{x:drag.x-b.left,y:drag.y-b.top})}"/>`;
-  }
-  svg.innerHTML = html;
-}
-
-function connect(k, rid){
-  if(!canEdit(k)) return;
-  S.wires[k] = rid;
-  if(S.bad===k) S.bad = -1;
-  S.sel = null; S.selR = null;
-  refresh();
-}
-
-function tapLine(k){
-  if(!canEdit(k)) return;
-  if(S.selR){ connect(k, S.selR); return; }
-  S.sel = (S.sel===k) ? null : k;
-  refresh();
-}
-function tapReason(id){
-  if(!S || S.status!=='play' || S.busy) return;
-  if(S.sel!==null){ connect(S.sel, id); return; }
-  S.selR = (S.selR===id) ? null : id;
-  refresh();
-}
-
-/* pointer handling */
-$('#lines').addEventListener('pointerdown', e=>{
-  if(!S) return;
-  const ln = e.target.closest('.ln'); if(!ln) return;
-  if(e.target.closest('[data-unplug]')) return;
-  const k = +ln.dataset.i;
-  const canDrag = canEdit(k) && (e.pointerType==='mouse' || !!e.target.closest('.port'));
-  drag = {i:k, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, moved:false, canDrag};
-  if(canDrag) e.preventDefault();
-});
-document.addEventListener('pointermove', e=>{
-  if(!drag) return;
-  const d = Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0);
-  if(!drag.canDrag){ if(d>10) drag=null; return; }
-  if(d>6) drag.moved = true;
-  if(drag.moved){
-    drag.x=e.clientX; drag.y=e.clientY;
-    const el = document.elementFromPoint(e.clientX,e.clientY);
-    const over = el && el.closest('.rs');
-    document.querySelectorAll('.rs.hover').forEach(x=>{ if(x!==over) x.classList.remove('hover'); });
-    if(over) over.classList.add('hover');
-    drawWires();
-  }
-});
-document.addEventListener('pointerup', e=>{
-  if(!drag) return;
-  const d = drag; drag = null;
-  document.querySelectorAll('.rs.hover').forEach(x=>x.classList.remove('hover'));
-  if(d.moved){
-    const el = document.elementFromPoint(e.clientX,e.clientY);
-    const rs = el && el.closest('.rs');
-    if(rs) connect(d.i, rs.dataset.id); else drawWires();
-  } else {
-    tapLine(d.i);
-  }
-});
-document.addEventListener('pointercancel', ()=>{ drag=null; drawWires(); });
-
-$('#lines').addEventListener('click', e=>{
-  const u = e.target.closest('[data-unplug]'); if(!u) return;
-  const k = +u.dataset.unplug;
-  if(!canEdit(k)) return;
-  S.wires[k] = null; if(S.bad===k) S.bad=-1;
-  refresh();
-});
-$('#reasons').addEventListener('click', e=>{
-  const info = e.target.closest('[data-info]');
-  if(info){ openGuide(info.dataset.info); return; }
-  const rs = e.target.closest('.rs'); if(rs) tapReason(rs.dataset.id);
-});
-
-/* power */
 function wrongMsg(line, rid){
   const r = R[rid];
   if(line.traps && line.traps[rid]) return line.traps[rid];
   if(S.L.trapsAll && S.L.trapsAll[rid]) return S.L.trapsAll[rid];
-  if(r.fake) return `ขั้ว «${r.label}» เป็น<b>ข้อความเท็จ</b> ตัวอย่างค้าน: ${r.counter}`;
-  return `«${r.label}» กล่าวว่า ${r.full} — ข้อนี้ไม่ได้ให้ข้อสรุปของบรรทัดนี้ ลองถามว่าบรรทัดนี้ได้มาจากอะไร`;
+  if(r.fake) return `«${r.label}» เป็น<b>ข้อความเท็จ</b> ตัวอย่างค้าน: ${r.counter}`;
+  return `«${r.label}» กล่าวว่า ${r.full} — ข้อนี้ไม่ได้ให้ข้อสรุปของบรรทัดนี้`;
 }
-function spark(k){
-  const p = document.querySelector(`.ln[data-i="${k}"] .port`).getBoundingClientRect();
+function spark(el){
+  const p = el.getBoundingClientRect();
   const s = document.createElement('div'); s.className='spark';
-  s.style.left = (p.left+p.width/2)+'px'; s.style.top = (p.top+p.height/2)+'px';
+  s.style.left = (p.left+30)+'px'; s.style.top = (p.top+p.height/2)+'px';
   document.body.appendChild(s); setTimeout(()=>s.remove(), 700);
 }
-async function power(){
-  if(!S || S.busy || S.status!=='play' || S.wires.some(w=>!w)) return;
-  S.busy = true; S.attempts++; S.bad = -1; S.sel = null; S.selR = null;
-  setStatus('info', `⚡ จ่ายไฟครั้งที่ ${S.attempts}… กระแสกำลังไหล`);
-  refresh();
-  const lines = S.L.lines;
-  let fail = -1;
-  for(let k=0;k<lines.length;k++){
-    if(S.lit[k]) { continue; }
-    await sleep(320);
-    if(correct(lines[k], S.wires[k])){ S.lit[k]=true; refresh(); }
-    else { fail = k; break; }
-  }
-  S.busy = false;
-  if(fail<0){ win(); return; }
-  S.bad = fail;
-  spark(fail);
-  const left = 3 - S.attempts;
-  const msg = `<b>💥 ไฟช็อตที่บรรทัด ${fail+1}</b><br>${wrongMsg(lines[fail], S.wires[fail])}`;
-  if(left>0){
-    setStatus('err', `${msg}<br><span style="color:var(--muted)">บรรทัดที่ติดไฟแล้วถูกล็อกไว้ เหลือไฟอีก ${left} ครั้ง</span>`);
+
+function choose(id, btn){
+  if(!S || S.busy || S.done) return;
+  const k = S.k, line = S.L.lines[k];
+  if(correct(line, id)){
+    S.busy = true;
+    S.chosen[k] = id;
+    btn.classList.add('right');
+    $('#lines').querySelectorAll('.opt').forEach(b=> b.disabled = true);
+    setStatus('ok', `<b>⚡ ถูกต้อง!</b> บรรทัด ${k+1} ได้มาจาก ${R[id].label}`);
+    setTimeout(()=>{
+      if(!S || S.k!==k) return;
+      S.busy = false; S.tried = [];
+      if(k+1 >= S.L.lines.length){ finish(); return; }
+      S.k = k+1; S.opts = makeOptions(S.L, S.k);
+      render();
+      const lit = document.querySelector(`.ln[data-k="${k}"]`); if(lit) lit.classList.add('flash');
+      const cur = document.querySelector('.ln.cur');
+      if(cur){ const r = cur.getBoundingClientRect(); if(r.bottom > innerHeight || r.top < 80) cur.scrollIntoView({behavior:'smooth',block:'center'}); }
+    }, 700);
   } else {
-    S.status = 'lost';
-    setStatus('err', `${msg}<br><b>ไฟหมดแล้ว</b>`, [
-      ['ดูเฉลย', reveal], ['↺ เริ่มด่านใหม่', ()=>startLevel(S.i)] ]);
+    S.tried.push(id); S.missed[k] = true; S.mistakes++;
+    spark(btn);
+    setStatus('err', `<b>💥 ไฟช็อต!</b> ${wrongMsg(line, id)}<br><span style="color:var(--muted)">ลองเลือกข้อใหม่</span>`);
+    render();
   }
-  refresh();
-}
-function win(){
-  S.status='won';
-  const stars = 4 - S.attempts;
-  const id = S.L.id;
-  prog.stars[id] = Math.max(prog.stars[id]||0, stars); saveProg(); updateBank();
-  $('#bulb').classList.add('on');
-  setStatus('ok', `<b>✨ QED!</b> วงจรสมบูรณ์ ได้ ${starStr(stars)}`);
-  refresh();
-  const cur = S;
-  setTimeout(()=>{ if(S===cur && S.status==='won') showResult(stars,false); }, 900);
-}
-function reveal(){
-  S.status='reveal';
-  S.wires = S.L.lines.map(l=>arr(l.r)[0]);
-  S.lit = S.L.lines.map(()=>true); S.bad=-1;
-  const id = S.L.id;
-  if(!(id in prog.stars)) { prog.stars[id]=0; saveProg(); updateBank(); }
-  setStatus('info', 'นี่คือเฉลย (สีฟ้า) — ด่านถัดไปปลดล็อกแล้ว ลองเล่นด่านนี้ใหม่เพื่อเก็บดาวได้');
-  refresh();
-  showResult(0,true);
 }
 
-function setStatus(kind, html, actions){
+function finish(){
+  S.done = true;
+  const n = S.L.lines.length, first = S.missed.filter(m=>!m).length, ratio = first/n;
+  const stars = ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : 1;
+  const id = S.L.id;
+  prog.stars[id] = Math.max(prog.stars[id]||0, stars); saveProg(); updateBank();
+  render();
+  const last = document.querySelector(`.ln[data-k="${n-1}"]`); if(last) last.classList.add('flash');
+  $('#bulb').classList.add('on');
+  setStatus('ok', `<b>✨ QED!</b> ถูกครั้งแรก ${first}/${n} บรรทัด ได้ ${starStr(stars)}`);
+  const cur = S;
+  setTimeout(()=>{ if(S===cur) showResult(stars, first, n); }, 900);
+}
+
+function setStatus(kind, html){
   const el = $('#status');
   el.className = 'status' + (kind==='err'?' err':kind==='ok'?' ok':'');
-  el.innerHTML = html + (actions ? `<div class="acts">${actions.map((a,k)=>`<button type="button" class="btn small" data-act="${k}">${a[0]}</button>`).join('')}</div>` : '');
-  if(actions) el.querySelectorAll('[data-act]').forEach(b=> b.addEventListener('click', actions[+b.dataset.act][1]));
+  el.innerHTML = html;
   math(el);
 }
 
 /* result modal */
-function showResult(stars, revealed){
+function showResult(stars, first, n){
   const L = S.L, i = S.i, hasNext = i < LEVELS.length-1;
   const box = $('#mbox');
   box.innerHTML = `
-    <h2>${revealed ? 'เฉลยด่าน '+L.id : 'ผ่านด่าน '+L.id+'!'}</h2>
+    <h2>ผ่านด่าน ${L.id}!</h2>
     <div style="color:var(--muted)">${L.title}</div>
     <div class="bigstars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3-stars)}</span></div>
+    <div style="color:var(--muted);margin-bottom:8px">ถูกครั้งแรก ${first}/${n} บรรทัด • ตอบผิดรวม ${S.mistakes} ครั้ง</div>
     <div><b>สรุปเหตุผลของแต่ละบรรทัด</b></div>
     <ol class="sumlist">${L.lines.map((l,k)=>`
-      <li><span class="n">${k+1}</span><div>${l.t}
-        <div class="why">เพราะ ${arr(l.r).map(r=>R[r].label).join(' หรือ ')}</div>
+      <li class="${S.missed[k]?'missed':''}"><span class="n">${k+1}</span><div>${l.t}
+        <div class="why">เพราะ ${arr(l.r).map(r=>R[r].label).join(' หรือ ')}${S.missed[k]?' <span style="color:#ffb0a8;font-size:12px">(บรรทัดที่ตอบผิด ควรทบทวน)</span>':''}</div>
         ${l.note?`<div class="note">${l.note}</div>`:''}</div></li>`).join('')}</ol>
     <div class="macts">
       <button type="button" class="btn" id="mMap">แผนที่ด่าน</button>
@@ -826,9 +680,9 @@ function showResult(stars, revealed){
     </div>`;
   math(box);
   $('#modal').classList.add('open');
-  $('#mMap').onclick = ()=>{ closeModal(); showHome(); };
-  $('#mAgain').onclick = ()=>{ closeModal(); startLevel(i); };
-  if(hasNext) $('#mNext').onclick = ()=>{ closeModal(); startLevel(i+1); };
+  $('#mMap').onclick = ()=> showHome();
+  $('#mAgain').onclick = ()=> startLevel(i);
+  if(hasNext) $('#mNext').onclick = ()=> startLevel(i+1);
 }
 function closeModal(){ $('#modal').classList.remove('open'); }
 $('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
@@ -838,34 +692,29 @@ function buildGuide(){
   const body = $('#guideBody');
   body.innerHTML = GUIDE.map(g=>`
     <section class="gsec"><h4>${g.h}</h4>
-      ${g.ids.map(id=>`<div class="gitem" id="g-${id}"><b>${R[id].fake ? 'ข้อความ' : R[id].label}</b>${R[id].full}</div>`).join('')}
+      ${g.ids.map(id=>`<div class="gitem"><b>${R[id].fake ? 'ข้อความ' : R[id].label}</b>${R[id].full}</div>`).join('')}
     </section>`).join('');
   math(body);
 }
-function openGuide(id){
-  $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
-  document.querySelectorAll('.gitem.flash').forEach(x=>x.classList.remove('flash'));
-  if(id){
-    const el = document.getElementById('g-'+id);
-    if(el){ el.classList.add('flash'); el.scrollIntoView({block:'center'}); }
-  }
-}
+function openGuide(){ $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); }
 function closeGuide(){ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); }
-$('#guideBtn').addEventListener('click', ()=>openGuide());
+$('#guideBtn').addEventListener('click', openGuide);
 $('#closeGuide').addEventListener('click', closeGuide);
 $('#scrim').addEventListener('click', closeGuide);
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeGuide(); closeModal(); } });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ closeGuide(); closeModal(); return; }
+  if(!S || S.done || $('#modal').classList.contains('open') || $('#drawer').classList.contains('open')) return;
+  const j = ['1','2','3','4'].indexOf(e.key);
+  if(j>=0){ const b = document.querySelectorAll('.ln.cur .opt')[j]; if(b && !b.disabled) b.click(); }
+});
 
 /* buttons */
-$('#powerBtn').addEventListener('click', power);
 $('#restartBtn').addEventListener('click', ()=>{ if(S) startLevel(S.i); });
 $('#backBtn').addEventListener('click', showHome);
 $('#unlockBtn').addEventListener('click', ()=>{ prog.unlockAll=!prog.unlockAll; saveProg(); showHome(); });
 $('#resetBtn').addEventListener('click', ()=>{
   if(confirm('ล้างดาวและความคืบหน้าทั้งหมด?')){ prog={stars:{},unlockAll:false}; saveProg(); showHome(); }
 });
-window.addEventListener('resize', drawWires);
-if(window.ResizeObserver) new ResizeObserver(()=>drawWires()).observe($('#board'));
 
 function init(){ buildGuide(); showHome(); }
 if(document.readyState==='complete') init(); else window.addEventListener('load', init);
