@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วงจรเหตุผล GCD — ทฤษฎีจำนวน 1 หัวข้อ 2.3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --pcb:#0a1d18; --pcb-2:#0f2a23; --trace:#163d33; --card:#11302a; --card-2:#153a32;
+    --edge:#24594b; --ink:#e7f4ee; --muted:#9bbcb0; --copper:#d9904f; --copper-2:#f0b27a;
+    --lit:#ffd75e; --ok:#3ee39b; --bad:#ff5f5f; --reveal:#7cc4ff;
+    --r:12px; --font:"IBM Plex Sans Thai",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--font); color:var(--ink); line-height:1.55; font-size:16px; min-height:100vh;
+    background-color:var(--pcb);
+    background-image:
+      linear-gradient(var(--trace) 1px,transparent 1px),
+      linear-gradient(90deg,var(--trace) 1px,transparent 1px),
+      radial-gradient(circle at 20% 10%,#12392f 0,transparent 45%),
+      radial-gradient(circle at 90% 80%,#10332b 0,transparent 40%);
+    background-size:40px 40px,40px 40px,100% 100%,100% 100%;
+  }
+  button{font:inherit;color:inherit}
+  .katex{font-size:1.06em}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px}
+
+  /* top bar */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+       padding:14px 20px;border-bottom:1px solid var(--edge);background:rgba(8,22,18,.85);backdrop-filter:blur(6px);
+       position:sticky;top:0;z-index:30}
+  .brand{display:flex;align-items:center;gap:12px}
+  .chipset{width:42px;height:42px;border-radius:8px;background:#1b1b1b;border:2px solid var(--copper);
+           display:grid;place-items:center;font-family:var(--mono);font-weight:600;color:var(--copper-2);font-size:13px;
+           box-shadow:0 0 0 4px rgba(217,144,79,.12)}
+  .brand h1{margin:0;font-size:20px;line-height:1.2}
+  .brand p{margin:0;font-size:13px;color:var(--muted)}
+  .topright{display:flex;gap:10px;align-items:center}
+  .starbank{font-family:var(--mono);background:#0c241e;border:1px solid var(--edge);border-radius:999px;padding:6px 14px;color:var(--lit)}
+
+  .btn{border:1px solid var(--edge);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;
+       display:inline-flex;align-items:center;gap:8px;transition:.15s}
+  .btn:hover:not(:disabled){border-color:var(--copper);background:var(--card-2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.power{background:linear-gradient(180deg,#f5c04e,#d98f1f);color:#231300;border-color:#ffd47a;font-size:17px;padding:10px 22px;
+             box-shadow:0 0 18px rgba(255,200,80,.35)}
+  .btn.power:hover:not(:disabled){filter:brightness(1.08);background:linear-gradient(180deg,#f5c04e,#d98f1f)}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:5px 10px;font-size:13px}
+
+  /* home */
+  .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;margin:10px 0 26px}
+  .panel{background:rgba(17,48,42,.92);border:1px solid var(--edge);border-radius:var(--r);padding:20px}
+  .hero h2{margin:0 0 8px;font-size:26px}
+  .hero h2 span{color:var(--lit)}
+  .hero p{margin:0 0 10px;color:var(--muted)}
+  .steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+  .steps li{display:flex;gap:12px;align-items:flex-start}
+  .steps b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--copper);color:#1c0e00;font-family:var(--mono)}
+  .zone{margin-bottom:26px}
+  .zone h3{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px}
+  .zone h3 .tag{font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:6px;background:var(--copper);color:#1c0e00}
+  .zone .zdesc{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .tile{text-align:left;background:var(--card);border:1px solid var(--edge);border-radius:var(--r);padding:14px;cursor:pointer;
+        display:flex;flex-direction:column;gap:6px;position:relative;transition:.15s;min-height:112px}
+  .tile:hover:not(:disabled){border-color:var(--copper);transform:translateY(-2px)}
+  .tile .tcode{font-family:var(--mono);font-size:12px;color:var(--copper-2)}
+  .tile .ttl{font-weight:600;line-height:1.35}
+  .tile .tstars{margin-top:auto;color:var(--lit);letter-spacing:2px}
+  .tile.locked{opacity:.45;cursor:not-allowed}
+  .tile.locked::after{content:"🔒";position:absolute;right:12px;top:10px}
+  .tile.done{border-color:#2f7d66}
+  .tile.boss{background:linear-gradient(160deg,#2a1717,#11302a)}
+  .homefoot{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;color:var(--muted);font-size:13px;margin-top:10px}
+
+  /* play */
+  .playhead{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+  .lvtitle{margin:0;font-size:22px}
+  .lvcode{font-family:var(--mono);color:var(--copper-2);font-size:13px}
+  .stmt{margin-top:8px;background:#0c241e;border:1px dashed var(--copper);border-radius:10px;padding:10px 14px}
+  .stmt .bossnote{display:block;margin-top:6px;color:#ffb4a8;font-size:14px}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .bolts{display:flex;gap:4px;font-size:20px}
+  .bolts span{filter:drop-shadow(0 0 4px rgba(255,215,94,.6))}
+  .bolts span.used{filter:grayscale(1);opacity:.3}
+  .wired{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+  .board{position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:110px;
+         background:rgba(10,29,24,.75);border:1px solid var(--edge);border-radius:16px;padding:22px 22px 22px 22px}
+  .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+  .colh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-family:var(--mono)}
+  .col{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+  .ln{position:relative;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:10px 16px 10px 44px;cursor:pointer;
+      user-select:none;-webkit-user-select:none;transition:border-color .15s, box-shadow .2s, background .2s}
+  .ln:hover{border-color:var(--copper)}
+  .ln .num{position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:6px;background:#0b211c;border:1px solid var(--edge);
+           display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .ln .sock{display:flex;justify-content:flex-end;margin-top:6px;min-height:26px}
+  .plug{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 4px 2px 10px;border-radius:999px;
+        border:1px solid var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+  .plug .x{border:0;background:transparent;cursor:pointer;width:20px;height:20px;border-radius:50%;line-height:1;color:var(--muted)}
+  .plug .x:hover{background:rgba(255,255,255,.12);color:#fff}
+  .empty{font-size:13px;color:#6f9488;font-style:italic}
+  .port{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#1a120a;border:3px solid var(--copper);
+        z-index:3;touch-action:none;cursor:crosshair}
+  .ln .port{right:-10px}
+  .rs .port{left:-10px}
+  .ln.sel{border-color:var(--lit);box-shadow:0 0 0 2px rgba(255,215,94,.35)}
+  .ln.lit{border-color:var(--ok);background:#123a2c;box-shadow:0 0 16px rgba(62,227,155,.25);cursor:default}
+  .ln.lit .port{background:var(--lit);border-color:var(--lit);box-shadow:0 0 10px var(--lit)}
+  .ln.lit .num{background:var(--ok);color:#03210f;border-color:var(--ok)}
+  .ln.short{border-color:var(--bad);background:#3a1818;animation:shake .4s}
+  .ln.short .port{background:var(--bad);border-color:var(--bad)}
+  .ln.reveal{border-color:var(--reveal);background:#132f40}
+  @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+  .rs{position:relative;background:var(--card);border:1px solid var(--edge);border-left:4px solid var(--c);border-radius:10px;
+      padding:9px 36px 9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;font-size:15px;transition:.15s}
+  .rs:hover,.rs.hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+  .rs .port{border-color:var(--c)}
+  .rs.sel{box-shadow:0 0 0 2px var(--lit)}
+  .rs.used .port{background:var(--c)}
+  .rs .info{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;
+            border:1px solid var(--edge);background:#0b211c;cursor:pointer;font-size:12px;color:var(--muted)}
+  .rs .info:hover{color:#fff;border-color:var(--copper)}
+
+  path.wire{fill:none;stroke-width:3.5;stroke-linecap:round;opacity:.9}
+  path.wire.lit{stroke:var(--lit)!important;stroke-width:4.5;filter:drop-shadow(0 0 5px var(--lit));stroke-dasharray:10 8;animation:flow .6s linear infinite}
+  path.wire.short{stroke:var(--bad)!important;stroke-width:4.5;stroke-dasharray:4 6}
+  path.wire.reveal{stroke:var(--reveal)!important}
+  path.wire.temp{stroke:var(--lit);stroke-dasharray:6 6;opacity:.8}
+  @keyframes flow{to{stroke-dashoffset:-18}}
+
+  .spark{position:fixed;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;pointer-events:none;z-index:50;
+         background:radial-gradient(circle,#fff 0,#ffd75e 25%,#ff5f5f 50%,transparent 70%);animation:spark .6s ease-out forwards}
+  @keyframes spark{from{transform:scale(.2);opacity:1}to{transform:scale(1.8);opacity:0}}
+
+  .under{display:grid;grid-template-columns:1fr auto;gap:16px;margin-top:14px;align-items:stretch}
+  .status{background:rgba(17,48,42,.92);border:1px solid var(--edge);border-radius:var(--r);padding:12px 16px;min-height:64px}
+  .status.err{border-color:var(--bad);background:#2c1515}
+  .status.ok{border-color:var(--ok);background:#0f3324}
+  .status .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .bulb{width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+        background:rgba(17,48,42,.92);border:1px solid var(--edge);border-radius:var(--r);padding:8px}
+  .bulb .glass{width:56px;height:56px;border-radius:50%;background:#20332e;border:2px solid #3d5d54;display:grid;place-items:center;
+               font-family:var(--mono);font-weight:600;color:#5e7d73;transition:.4s}
+  .bulb.on .glass{background:radial-gradient(circle,#fff6c9,#ffd75e 60%,#e7a51d);color:#4a2c00;border-color:#ffe9a8;
+                  box-shadow:0 0 30px 10px rgba(255,215,94,.55)}
+  .bulb small{color:var(--muted);font-size:12px}
+
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:none}
+  .scrim.open{display:block}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,94vw);background:#0d2620;border-left:2px solid var(--copper);
+          z-index:61;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+  .drawer.open{transform:none}
+  .drawer header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--edge)}
+  .drawer header h3{margin:0}
+  .drawer .body{overflow:auto;padding:14px 18px 40px}
+  .gsec h4{margin:16px 0 8px;color:var(--copper-2);font-size:15px}
+  .gitem{border:1px solid var(--edge);border-radius:10px;padding:8px 12px;margin-bottom:8px;background:var(--card)}
+  .gitem b{display:block;font-size:14px;margin-bottom:2px}
+  .gitem.flash{border-color:var(--lit);box-shadow:0 0 0 2px rgba(255,215,94,.4)}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+  .modal.open{display:grid}
+  .mbox{width:min(760px,100%);max-height:90vh;overflow:auto;background:#0f2a23;border:2px solid var(--copper);border-radius:16px;padding:22px}
+  .mbox h2{margin:0 0 4px}
+  .bigstars{font-size:40px;color:var(--lit);letter-spacing:6px;margin:6px 0 10px}
+  .bigstars .off{color:#3d5d54}
+  .sumlist{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+  .sumlist li{display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:8px 12px}
+  .sumlist .n{font-family:var(--mono);color:var(--muted)}
+  .sumlist .why{font-size:14px;color:var(--lit);margin-top:2px}
+  .sumlist .note{font-size:13px;color:var(--muted)}
+  .macts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+
+  .hidden{display:none!important}
+
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr}
+    .board{column-gap:38px;padding:14px 12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+    .ln{padding:8px 12px 8px 36px;font-size:14px}
+    .ln .num{left:7px;width:22px;height:22px}
+    .rs{font-size:13px;padding:8px 30px 8px 12px}
+    .under{grid-template-columns:1fr}
+    .bulb{width:auto;flex-direction:row}
+    .brand h1{font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">
+    <div class="chipset">gcd</div>
+    <div>
+      <h1>วงจรเหตุผล GCD</h1>
+      <p>ทฤษฎีจำนวน 1 • หัวข้อ 2.3 ตัวหารร่วมมาก</p>
+    </div>
+  </div>
+  <div class="topright">
+    <span class="starbank" id="starbank">★ 0/0</span>
+    <button class="btn small" id="guideBtn" type="button">📘 คู่มือเหตุผล</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<main class="wrap" id="home">
+  <div class="hero">
+    <div class="panel">
+      <h2>ต่อสายให้ครบ แล้ว<span>จ่ายไฟ</span>ให้บทพิสูจน์</h2>
+      <p>บทพิสูจน์แต่ละบรรทัดต้องมีเหตุผลรองรับ ถ้าต่อสายไปผิดเหตุผล ไฟจะช็อตตรงนั้นทันที
+         ต่อถูกครบทุกบรรทัดแล้วหลอดไฟ <b>QED</b> จะสว่าง</p>
+      <p>เหตุผลหนึ่งข้อต่อได้หลายบรรทัด และมี<b>ขั้วหลอก</b>ปนอยู่ บางขั้วเป็นข้อความที่ฟังดูดีแต่<b>เป็นเท็จ</b></p>
+    </div>
+    <div class="panel">
+      <ul class="steps">
+        <li><b>1</b><div><b style="all:unset;font-weight:600">ลากสาย</b> จากบรรทัดทางซ้ายไปยังเหตุผลทางขวา หรือแตะบรรทัดหนึ่งครั้งแล้วแตะเหตุผล</div></li>
+        <li><b>2</b><div>กด <b style="all:unset;font-weight:600">⚡ จ่ายไฟ</b> กระแสจะไหลตรวจจากบรรทัดบนลงล่าง และหยุดที่สายผิดเส้นแรก</div></li>
+        <li><b>3</b><div>มีไฟ 3 ครั้งต่อด่าน: สำเร็จในครั้งแรกได้ ★★★, ครั้งที่สอง ★★, ครั้งที่สาม ★</div></li>
+        <li><b>?</b><div>กดปุ่ม <b style="all:unset;font-weight:600">?</b> บนขั้วเหตุผลเพื่อเปิดข้อความเต็มในคู่มือ</div></li>
+      </ul>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div class="homefoot">
+    <button class="btn small ghost" id="unlockBtn" type="button">🔓 โหมดผู้สอน: ปลดล็อกทุกด่าน</button>
+    <button class="btn small ghost" id="resetBtn" type="button">↺ ล้างความคืบหน้า</button>
+  </div>
+</main>
+
+<!-- PLAY -->
+<main class="wrap hidden" id="play">
+  <div class="playhead">
+    <div style="flex:1;min-width:280px">
+      <button class="btn small ghost" id="backBtn" type="button">← แผนที่ด่าน</button>
+      <div style="margin-top:10px"><span class="lvcode" id="lvCode"></span></div>
+      <h2 class="lvtitle" id="lvTitle"></h2>
+      <div class="stmt" id="lvStmt"></div>
+    </div>
+    <div class="controls">
+      <div class="bolts" id="bolts" title="จำนวนครั้งที่จ่ายไฟได้"></div>
+      <span class="wired" id="wired"></span>
+      <button class="btn small" id="restartBtn" type="button">↺ เริ่มด่านใหม่</button>
+      <button class="btn power" id="powerBtn" type="button">⚡ จ่ายไฟ</button>
+    </div>
+  </div>
+
+  <div class="board" id="board">
+    <svg id="wires" aria-hidden="true"></svg>
+    <div class="col" id="linesCol"><p class="colh">บรรทัดในบทพิสูจน์</p><div class="col" id="lines"></div></div>
+    <div class="col" id="reasonsCol"><p class="colh">ขั้วเหตุผล</p><div class="col" id="reasons"></div></div>
+  </div>
+
+  <div class="under">
+    <div class="status" id="status"></div>
+    <div class="bulb" id="bulb"><div class="glass">QED</div><small>หลอด QED</small></div>
+  </div>
+</main>
+
+<!-- GUIDE -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="คู่มือเหตุผล">
+  <header><h3>📘 คู่มือเหตุผล</h3><button class="btn small" id="closeGuide" type="button">ปิด ✕</button></header>
+  <div class="body" id="guideBody"></div>
+</aside>
+
+<!-- RESULT -->
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+const T = String.raw;
+
+/* ---------------- Reasons ---------------- */
+const R = {
+  HYP:{label:'สมมติฐาน / กำหนดให้', full:'ข้อความที่โจทย์กำหนดให้ หรือการตั้งชื่อตัวแปรเพื่อใช้ในการพิสูจน์'},
+  ALG:{label:'พีชคณิต / แทนค่า', full:'การคำนวณ จัดรูป คูณ หาร หรือแทนค่าที่ได้จากบรรทัดก่อนหน้า'},
+  DIV:{label:'นิยามการหารลงตัว', full:T`ให้ $a\neq0$: $a\mid b$ ก็ต่อเมื่อมี $q\in\mathbb Z$ ที่ทำให้ $b=aq$`},
+  DA:{label:'ขั้นตอนวิธีการหาร', full:T`ให้ $a>0$ และ $b\in\mathbb Z$ จะมี $q,r\in\mathbb Z$ เพียงคู่เดียวที่ $b=aq+r$ และ $0\le r<a$`},
+  CD:{label:'นิยามตัวหารร่วม', full:T`$d$ เป็นตัวหารร่วมของ $a$ และ $b$ ถ้า $d\mid a$ และ $d\mid b$`},
+  G1:{label:'นิยาม gcd ข้อ 1', full:T`$d=\gcd(a,b)$ ต้องสอดคล้อง $d\mid a$ และ $d\mid b$`},
+  G2:{label:'นิยาม gcd ข้อ 2', full:T`ถ้า $c\mid a$ และ $c\mid b$ แล้ว $c\le\gcd(a,b)$`},
+  GP:{label:'gcd เป็นจำนวนเต็มบวก', full:T`ตามนิยาม $\gcd(a,b)$ เป็นจำนวนเต็มบวกเสมอ`},
+  RP:{label:'นิยามจำนวนเฉพาะสัมพัทธ์', full:T`$a$ และ $b$ เป็นจำนวนเฉพาะสัมพัทธ์ ถ้า $\gcd(a,b)=1$`},
+  L1:{label:'บทตั้งการหาร (1)', full:T`$a\mid 0,\ \ 1\mid a,\ \ a\mid a$`},
+  L2:{label:'บทตั้งการหาร (2)', full:T`$a\mid 1$ ก็ต่อเมื่อ $a=\pm1$`},
+  L3:{label:'บทตั้งการหาร (3)', full:T`ถ้า $a\mid b$ และ $b\mid c$ แล้ว $a\mid c$`},
+  L4:{label:'บทตั้งการหาร (4)', full:T`ถ้า $a\mid b$ และ $c\mid d$ แล้ว $ac\mid bd$`},
+  L5:{label:'บทตั้งการหาร (5)', full:T`ถ้า $a\mid(b+c)$ และ $a\mid b$ แล้ว $a\mid c$`},
+  L6:{label:'บทตั้งการหาร (6)', full:T`$a\mid b$ และ $b\mid a$ ก็ต่อเมื่อ $a=\pm b$`},
+  L7:{label:'บทตั้งการหาร (7)', full:T`ถ้า $a\mid b$ และ $b\neq0$ แล้ว $|a|\le|b|$`},
+  L8:{label:'บทตั้งการหาร (8)', full:T`ถ้า $a\mid b$ และ $a\mid c$ แล้ว $a\mid(mb+nc)$ สำหรับทุก $m,n\in\mathbb Z$`},
+  BEZ:{label:'ทฤษฎีบทของ Bézout', full:T`ถ้า $a\neq0$ หรือ $b\neq0$ จะมี $x,y\in\mathbb Z$ ที่ทำให้ $\gcd(a,b)=ax+by$`},
+  COR:{label:'บทแทรกของ Bézout', full:T`ถ้า $c\mid a$ และ $c\mid b$ แล้ว $c\mid\gcd(a,b)$`},
+  T1:{label:'เกณฑ์ gcd = 1', full:T`$\gcd(a,b)=1$ ก็ต่อเมื่อมี $x,y\in\mathbb Z$ ที่ทำให้ $1=ax+by$`},
+  TM:{label:'ดึงตัวคูณร่วมออก', full:T`ถ้า $m\in\mathbb N$ แล้ว $\gcd(ma,mb)=m\cdot\gcd(a,b)$`},
+  TD:{label:'หารด้วย gcd', full:T`ถ้า $d=\gcd(a,b)$ แล้ว $\gcd\!\left(\frac ad,\frac bd\right)=1$`},
+  TX:{label:'บวกพหุคูณของอีกตัว', full:T`$\gcd(a,b)=\gcd(a,b+ax)=\gcd(a+bx,b)$ สำหรับทุก $x\in\mathbb Z$`},
+  T4A:{label:'ทฤษฎีบท 2.3 (ข้อ 1)', full:T`ถ้า $\gcd(a,m)=\gcd(b,m)=1$ แล้ว $\gcd(ab,m)=1$`},
+  T4B:{label:'ทฤษฎีบท 2.3 (ข้อ 2)', full:T`ถ้า $\gcd(a,m)=1$ และ $b\mid a$ แล้ว $\gcd(b,m)=1$`},
+  T4C:{label:'ทฤษฎีบท 2.3 (ข้อ 3)', full:T`ถ้า $a\mid bc$ และ $\gcd(a,b)=1$ แล้ว $a\mid c$`},
+  T4D:{label:'ทฤษฎีบท 2.3 (ข้อ 4)', full:T`ถ้า $a\mid c$, $b\mid c$ และ $\gcd(a,b)=1$ แล้ว $ab\mid c$`},
+  TR:{label:'gcd กับเศษเหลือ', full:T`ให้ $a>0$ ถ้า $b=aq+r$ แล้ว $\gcd(a,b)=\gcd(a,r)$`},
+  FAKE1:{fake:true, label:T`$a\mid bc\Rightarrow a\mid b$ หรือ $a\mid c$`, full:T`ถ้า $a\mid bc$ แล้ว $a\mid b$ หรือ $a\mid c$`,
+         counter:T`$6\mid 2\cdot3$ แต่ $6\nmid 2$ และ $6\nmid 3$`},
+  FAKE2:{fake:true, label:T`$a\mid(b+c)\Rightarrow a\mid b$ หรือ $a\mid c$`, full:T`ถ้า $a\mid(b+c)$ แล้ว $a\mid b$ หรือ $a\mid c$`,
+         counter:T`$2\mid(1+1)$ แต่ $2\nmid 1$`},
+  FAKE3:{fake:true, label:T`$a\mid c,\ b\mid c\Rightarrow ab\mid c$`, full:T`ถ้า $a\mid c$ และ $b\mid c$ แล้ว $ab\mid c$ (ไม่มีเงื่อนไขอื่น)`,
+         counter:T`$4\mid 12$ และ $6\mid 12$ แต่ $24\nmid 12$`},
+  FAKE4:{fake:true, label:T`$d=ax+by\Rightarrow d=\gcd(a,b)$`, full:T`ถ้ามี $x,y\in\mathbb Z$ ที่ $d=ax+by$ แล้ว $d=\gcd(a,b)$`,
+         counter:T`$4=4\cdot1+6\cdot0$ แต่ $\gcd(4,6)=2\neq4$ (ทิศกลับใช้ได้เฉพาะกรณี $d=1$)`},
+};
+
+const GUIDE = [
+  {h:'เหตุผลทั่วไป', ids:['HYP','ALG']},
+  {h:'ขั้นตอนวิธีการหาร (หัวข้อ 2.1)', ids:['DA']},
+  {h:'นิยามการหารลงตัวและบทตั้ง (หัวข้อ 2.2)', ids:['DIV','L1','L2','L3','L4','L5','L6','L7','L8']},
+  {h:'นิยามในหัวข้อ 2.3', ids:['CD','G1','G2','GP','RP']},
+  {h:'ทฤษฎีบทในหัวข้อ 2.3', ids:['BEZ','COR','T1','TM','TD','TX','T4A','T4B','T4C','T4D','TR']},
+  {h:'ข้อความอื่นที่พบบนแผง (ไม่มีในเอกสารประกอบการสอน ต้องตัดสินเองว่าจริงหรือไม่)', ids:['FAKE1','FAKE2','FAKE3','FAKE4'], noFull:false},
+];
+
+/* ---------------- Levels ---------------- */
+const LEVELS = [
+  { id:'A1', zone:'A', title:'gcd(24, 84) ตามนิยาม',
+    stmt:T`จงหา $\gcd(24,84)$ โดยใช้นิยามโดยตรง`,
+    decoys:['L7','BEZ','TM'],
+    lines:[
+      {t:T`ตัวหารบวกของ $24$ คือ $1,2,3,4,6,8,12,24$`, r:'DIV', note:T`แต่ละตัว $d$ มี $q$ ที่ทำให้ $24=dq$`},
+      {t:T`ตัวหารบวกของ $84$ คือ $1,2,3,4,6,7,12,14,21,28,42,84$`, r:'DIV'},
+      {t:T`ตัวหารร่วมบวกของ $24$ และ $84$ คือ $1,2,3,4,6,12$`, r:'CD', note:'เลือกตัวที่หารทั้งสองจำนวนลงตัว'},
+      {t:T`$12\mid 24$ และ $12\mid 84$`, r:'G1', note:'12 ผ่านเงื่อนไขข้อแรกของนิยาม gcd'},
+      {t:T`ตัวหารร่วม $c$ ทุกตัวสอดคล้อง $c\le12$ ดังนั้น $\gcd(24,84)=12$`, r:'G2'},
+    ]},
+  { id:'A2', zone:'A', title:'gcd(−6, −15) กับจำนวนลบ',
+    stmt:T`จงหา $\gcd(-6,-15)$`,
+    decoys:['L6','TM','L2'],
+    lines:[
+      {t:T`$-6=3\cdot(-2)$ ดังนั้น $3\mid -6$`, r:'DIV'},
+      {t:T`$-15=3\cdot(-5)$ ดังนั้น $3\mid -15$`, r:'DIV'},
+      {t:T`$3$ เป็นตัวหารร่วมของ $-6$ และ $-15$`, r:'CD'},
+      {t:T`ถ้า $c\mid -6$ แล้ว $|c|\le 6$ ตัวหารร่วมจึงมีจำนวนจำกัด`, r:'L7', note:T`เพราะ $-6\neq0$`},
+      {t:T`ตัวหารร่วมทั้งหมดคือ $\pm1,\pm3$ ไม่มีตัวใดมากกว่า $3$`, r:'G2'},
+      {t:T`$\gcd(-6,-15)=3$ เป็นบวก แม้ $-6$ และ $-15$ เป็นลบ`, r:'GP', traps:{L6:'บทตั้ง (6) ใช้เทียบ a กับ b ที่หารกันและกัน ไม่ได้บอกเรื่องเครื่องหมายของ gcd'}},
+    ]},
+  { id:'A3', zone:'A', title:'gcd(420, 378) ด้วยการหารซ้ำ',
+    stmt:T`จงหา $\gcd(420,378)$ และเขียนในรูป $420x+378y$`,
+    decoys:['TM','L8','L5'],
+    lines:[
+      {t:T`$420=378\cdot1+42$`, r:'DA'},
+      {t:T`$\gcd(378,420)=\gcd(378,42)$`, r:['TR','TX'], note:T`ใช้ $a=378,\ b=420,\ r=42$ (หรือมองว่า $42=420+378\cdot(-1)$)`},
+      {t:T`$378=42\cdot9+0$`, r:'DA'},
+      {t:T`$\gcd(42,378)=\gcd(42,0)$`, r:['TR','TX']},
+      {t:T`$42\mid 0$ และ $42\mid 42$`, r:'L1'},
+      {t:T`ตัวหาร $c$ ของ $42$ มี $|c|\le42$ ดังนั้น $\gcd(42,0)=42$`, r:['L7','G2']},
+      {t:T`$\gcd(420,378)=42=420\cdot1+378\cdot(-1)$`, r:'ALG'},
+      {t:T`การเขียน $\gcd(420,378)$ เป็น $420x+378y$ ได้เสมอนั้น รับประกันโดย…`, r:'BEZ'},
+    ]},
+  { id:'A4', zone:'A', title:'gcd(36, 60) ด้วยตัวคูณร่วม',
+    stmt:T`จงหา $\gcd(36,60)$ โดยดึงตัวคูณร่วมออก`,
+    decoys:['FAKE4','BEZ','TR'],
+    lines:[
+      {t:T`$36=12\cdot3$ และ $60=12\cdot5$`, r:'ALG'},
+      {t:T`$\gcd(36,60)=\gcd(12\cdot3,\,12\cdot5)=12\cdot\gcd(3,5)$`, r:'TM'},
+      {t:T`$1=3\cdot2+5\cdot(-1)$`, r:'ALG'},
+      {t:T`ดังนั้น $\gcd(3,5)=1$`, r:'T1', traps:{
+        BEZ:T`Bézout บอกว่า gcd เขียนเป็น $ax+by$ ได้ แต่ไม่ได้บอกทิศกลับว่าเมื่อเขียน $1=ax+by$ ได้แล้ว gcd = 1 ต้องใช้ทฤษฎีบทที่เป็น "ก็ต่อเมื่อ"`}},
+      {t:T`$3$ และ $5$ เป็นจำนวนเฉพาะสัมพัทธ์`, r:'RP'},
+      {t:T`$\gcd(36,60)=12\cdot1=12$`, r:'ALG'},
+      {t:T`ตรวจสอบ: $\gcd\!\left(\tfrac{36}{12},\tfrac{60}{12}\right)=\gcd(3,5)=1$ สอดคล้องกับทฤษฎีบท`, r:'TD'},
+    ]},
+
+  { id:'B1', zone:'B', title:'พิสูจน์บทแทรกของ Bézout',
+    stmt:T`ให้ $c\mid a$ และ $c\mid b$ จงแสดงว่า $c\mid\gcd(a,b)$`,
+    decoys:['G2','L5','L3','TD'],
+    lines:[
+      {t:T`ให้ $c\mid a$, $c\mid b$ และ $d=\gcd(a,b)$`, r:'HYP'},
+      {t:T`มี $x,y\in\mathbb Z$ ที่ทำให้ $d=ax+by$`, r:'BEZ'},
+      {t:T`$c\mid ax+by$`, r:'L8', traps:{L5:'บทตั้ง (5) ใช้ "แยก" พจน์ออกจากผลบวก แต่ที่นี่เรารู้ทั้งสองส่วนแล้วต้องการ "รวม" เป็นผลรวมเชิงเส้น'}},
+      {t:T`ดังนั้น $c\mid d$`, r:'ALG', note:T`แทน $d=ax+by$`, traps:{G2:T`นิยาม gcd ข้อ 2 ให้เพียง $c\le d$ ซึ่งอ่อนกว่า $c\mid d$`}},
+      {t:T`ผลพลอยได้: $|c|\le d$`, r:'L7', note:T`ใช้ได้เพราะ $d>0$ จึง $d\ne0$`},
+    ]},
+  { id:'B2', zone:'B', title:'เกณฑ์ gcd = 1 (สองทิศทาง)',
+    stmt:T`จงแสดงว่า $\gcd(a,b)=1$ ก็ต่อเมื่อมี $x,y\in\mathbb Z$ ที่ทำให้ $1=ax+by$`,
+    decoys:['FAKE4','COR','L5','TD'],
+    lines:[
+      {t:T`($\Rightarrow$) สมมติ $\gcd(a,b)=1$`, r:'HYP'},
+      {t:T`มี $x,y$ ที่ทำให้ $1=\gcd(a,b)=ax+by$`, r:'BEZ'},
+      {t:T`($\Leftarrow$) สมมติ $1=ax+by$ และให้ $d=\gcd(a,b)$`, r:'HYP'},
+      {t:T`$d\mid a$ และ $d\mid b$`, r:'G1'},
+      {t:T`$d\mid ax+by$ นั่นคือ $d\mid 1$`, r:'L8'},
+      {t:T`$d=\pm1$`, r:'L2'},
+      {t:T`$d>0$ ดังนั้น $d=1$`, r:'GP'},
+    ]},
+  { id:'B3', zone:'B', title:'หารด้วย gcd ได้จำนวนเฉพาะสัมพัทธ์',
+    stmt:T`ให้ $d=\gcd(a,b)$ จงแสดงว่า $\gcd\!\left(\frac ad,\frac bd\right)=1$`,
+    decoys:['TM','L8','FAKE4','COR'],
+    lines:[
+      {t:T`ให้ $d=\gcd(a,b)$`, r:'HYP'},
+      {t:T`$d\mid a$ และ $d\mid b$ ดังนั้น $\tfrac ad,\tfrac bd\in\mathbb Z$`, r:['G1','DIV']},
+      {t:T`มี $x,y\in\mathbb Z$ ที่ทำให้ $d=ax+by$`, r:'BEZ'},
+      {t:T`หารทั้งสองข้างด้วย $d$: $1=\tfrac ad\,x+\tfrac bd\,y$`, r:'ALG'},
+      {t:T`ดังนั้น $\gcd\!\left(\tfrac ad,\tfrac bd\right)=1$`, r:'T1'},
+    ]},
+  { id:'B4', zone:'B', title:'บทตั้งของยุคลิด',
+    stmt:T`ถ้า $a\mid bc$ และ $\gcd(a,b)=1$ จงแสดงว่า $a\mid c$`,
+    decoys:['FAKE1','L5','L4'],
+    lines:[
+      {t:T`สมมติ $a\mid bc$ และ $\gcd(a,b)=1$`, r:'HYP'},
+      {t:T`มี $x,y\in\mathbb Z$ ที่ทำให้ $1=ax+by$`, r:['T1','BEZ']},
+      {t:T`คูณด้วย $c$: $c=acx+bcy$`, r:'ALG'},
+      {t:T`$a\mid acx$ เพราะ $acx=a(cx)$`, r:'DIV'},
+      {t:T`จาก $a\mid bc$ ได้ $a\mid bcy$`, r:['L3','L8'], note:T`$a\mid bc$ และ $bc\mid bcy$`},
+      {t:T`$a\mid acx+bcy$ นั่นคือ $a\mid c$`, r:'L8', traps:{L5:'บทตั้ง (5) ใช้เมื่อรู้ว่า a หารผลบวกลงตัวแล้วต้องการพจน์หนึ่ง ที่นี่เรารู้ทั้งสองพจน์แล้วต้องการผลบวก'}},
+    ]},
+  { id:'B5', zone:'B', title:'ผลคูณของจำนวนเฉพาะสัมพัทธ์กับ m',
+    stmt:T`ถ้า $\gcd(a,m)=\gcd(b,m)=1$ จงแสดงว่า $\gcd(ab,m)=1$`,
+    decoys:['TM','T4C','FAKE4','L4'],
+    lines:[
+      {t:T`สมมติ $\gcd(a,m)=1$ และ $\gcd(b,m)=1$`, r:'HYP'},
+      {t:T`มี $x,y$ ที่ทำให้ $1=ax+my$`, r:['T1','BEZ']},
+      {t:T`มี $u,v$ ที่ทำให้ $1=bu+mv$`, r:['T1','BEZ']},
+      {t:T`$1=(ax+my)(bu+mv)=ab(xu)+m(axv+ybu+myv)$`, r:'ALG'},
+      {t:T`ดังนั้น $\gcd(ab,m)=1$`, r:'T1'},
+    ]},
+  { id:'B6', zone:'B', title:'a∣c, b∣c ⇒ ab∣c เมื่อ gcd(a,b)=1',
+    stmt:T`ถ้า $a\mid c$, $b\mid c$ และ $\gcd(a,b)=1$ จงแสดงว่า $ab\mid c$`,
+    decoys:['FAKE3','L4','FAKE1','T4A'],
+    lines:[
+      {t:T`สมมติ $a\mid c$, $b\mid c$ และ $\gcd(a,b)=1$`, r:'HYP'},
+      {t:T`มี $r\in\mathbb Z$ ที่ทำให้ $c=ar$`, r:'DIV'},
+      {t:T`$b\mid c$ และ $c=ar$ ดังนั้น $b\mid ar$`, r:'ALG'},
+      {t:T`$b\mid r$ เพราะ $\gcd(b,a)=1$`, r:'T4C', traps:{FAKE1:T`ต่อให้ข้อความนั้นจริง ก็ได้แค่ "$b\mid a$ หรือ $b\mid r$" ซึ่งเลือกไม่ได้`}},
+      {t:T`มี $t\in\mathbb Z$ ที่ทำให้ $r=bt$`, r:'DIV'},
+      {t:T`$c=a(bt)=(ab)t$`, r:'ALG'},
+      {t:T`ดังนั้น $ab\mid c$`, r:'DIV', traps:{L4:T`บทตั้ง (4) จาก $a\mid c,\ b\mid c$ ให้ได้ $ab\mid c^2$ ไม่ใช่ $ab\mid c$`}},
+    ]},
+  { id:'B7', zone:'B', title:'พิสูจน์ gcd(a,b) = gcd(a,r)',
+    stmt:T`ให้ $a>0$ และ $b=aq+r$ จงแสดงว่า $\gcd(a,b)=\gcd(a,r)$`,
+    decoys:['G2','DA','TX','L4'],
+    lines:[
+      {t:T`ให้ $d=\gcd(a,b)$ และ $e=\gcd(a,r)$`, r:'HYP'},
+      {t:T`$d\mid a$ และ $d\mid b$`, r:'G1'},
+      {t:T`$d\mid b+a(-q)=r$`, r:['L8','L5']},
+      {t:T`$d$ เป็นตัวหารร่วมของ $a$ และ $r$`, r:'CD'},
+      {t:T`$d\mid e$`, r:'COR', traps:{G2:T`นิยาม gcd ข้อ 2 ให้เพียง $d\le e$ ไม่ใช่ $d\mid e$`}},
+      {t:T`$e\mid a$ และ $e\mid r$`, r:'G1'},
+      {t:T`$e\mid aq+r=b$`, r:'L8'},
+      {t:T`$e$ เป็นตัวหารร่วมของ $a,b$ จึงได้ $e\mid d$`, r:'COR'},
+      {t:T`$d=\pm e$`, r:'L6'},
+      {t:T`$d,e>0$ ดังนั้น $d=e$`, r:'GP'},
+    ],
+    trapsAll:{TX:'ข้อความนี้แทบเป็นสิ่งเดียวกับที่กำลังพิสูจน์ การอ้างจึงเป็นการให้เหตุผลวนกลับ'}},
+
+  { id:'X1', zone:'X', boss:true, title:'วงจรเสีย #1: ตัวหารของจำนวนเฉพาะสัมพัทธ์',
+    stmt:T`ถ้า $\gcd(a,m)=1$ และ $b\mid a$ จงแสดงว่า $\gcd(b,m)=1$`,
+    bossNote:'มีคนต่อสายมาให้แล้ว แต่มีสายผิดซ่อนอยู่ 3 เส้น หาให้เจอแล้วต่อใหม่',
+    decoys:['L3','FAKE4','L7','TM'],
+    prewired:['HYP','BEZ','L3','ALG','FAKE4','GP'],
+    lines:[
+      {t:T`สมมติ $\gcd(a,m)=1$ และ $b\mid a$`, r:'HYP'},
+      {t:T`มี $x,y$ ที่ทำให้ $1=ax+my$`, r:['T1','BEZ']},
+      {t:T`มี $k\in\mathbb Z$ ที่ทำให้ $a=bk$`, r:'DIV', traps:{L3:'บทตั้ง (3) ใช้ต่อสายการหารสองขั้น แต่บรรทัดนี้เป็นการแปลความหมายของ b∣a โดยตรง'}},
+      {t:T`$1=b(kx)+my$`, r:'ALG'},
+      {t:T`ดังนั้น $\gcd(b,m)=1$`, r:'T1'},
+      {t:T`นั่นคือ $b$ และ $m$ เป็นจำนวนเฉพาะสัมพัทธ์`, r:'RP', traps:{GP:'การที่ gcd เป็นบวกไม่ได้ให้ชื่อ "จำนวนเฉพาะสัมพัทธ์" ต้องใช้นิยามโดยตรง'}},
+    ]},
+  { id:'X2', zone:'X', boss:true, title:'วงจรเสีย #2: ดึงตัวคูณร่วมออกจาก gcd',
+    stmt:T`ให้ $m\in\mathbb N$ จงแสดงว่า $\gcd(ma,mb)=m\cdot\gcd(a,b)$`,
+    bossNote:'สายผิดซ่อนอยู่ 3 เส้น ระวัง: บางขั้วเป็นข้อความเท็จ',
+    decoys:['FAKE3','G2','L5','TD'],
+    prewired:['HYP','G1','FAKE3','G2','BEZ','ALG','G1','L5','L6'],
+    lines:[
+      {t:T`ให้ $d=\gcd(a,b)$ และ $e=\gcd(ma,mb)$`, r:'HYP'},
+      {t:T`$d\mid a$ และ $d\mid b$`, r:'G1'},
+      {t:T`$md\mid ma$ และ $md\mid mb$`, r:'L4', note:T`จาก $m\mid m$ และ $d\mid a$`},
+      {t:T`$md\mid e$`, r:'COR', traps:{G2:T`นิยาม gcd ข้อ 2 ให้เพียง $md\le e$ ไม่ใช่ $md\mid e$`}},
+      {t:T`มี $x,y$ ที่ทำให้ $d=ax+by$`, r:'BEZ'},
+      {t:T`$md=(ma)x+(mb)y$`, r:'ALG'},
+      {t:T`$e\mid ma$ และ $e\mid mb$`, r:'G1'},
+      {t:T`$e\mid (ma)x+(mb)y=md$`, r:'L8', traps:{L5:'บทตั้ง (5) แยกพจน์ออกจากผลบวก แต่ที่นี่ต้องรวมสองพจน์ที่รู้แล้ว'}},
+      {t:T`$md=\pm e$ และทั้งคู่เป็นบวก จึงได้ $e=md$`, r:'L6'},
+    ]},
+];
+
+const ZONES = [
+  {key:'A', tag:'ZONE A', title:'คำนวณ gcd', desc:'อุ่นเครื่อง: ให้เหตุผลกับการคำนวณตัวเลขจริง'},
+  {key:'B', tag:'ZONE B', title:'พิสูจน์ทฤษฎีบท', desc:'ต่อสายบทพิสูจน์ทฤษฎีบทในหัวข้อ 2.3'},
+  {key:'X', tag:'BOSS', title:'วงจรเสีย', desc:'สายต่อมาแล้วแต่มีเส้นผิด จงหาและซ่อม'},
+];
+const PALETTE = ['#e8955a','#5fc7e8','#c58cf2','#7be07b','#f27fae','#f2d35b','#59d6bd','#a3a8ff','#ff9f7a','#b9e35b','#e3a6ff','#6fb7ff','#ffcf8a'];
+
+/* ---------------- Utilities ---------------- */
+const $ = s => document.querySelector(s);
+const arr = x => Array.isArray(x) ? x : [x];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function math(el){
+  if(window.renderMathInElement){
+    try{ renderMathInElement(el,{delimiters:[{left:'$',right:'$',display:false}],throwOnError:false}); }catch(e){}
+  }
+}
+const KEY='nt1-gcd-circuit-v1';
+function loadProg(){ try{ return Object.assign({stars:{},unlockAll:false}, JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ return {stars:{},unlockAll:false}; } }
+function saveProg(){ try{ localStorage.setItem(KEY, JSON.stringify(prog)); }catch(e){} }
+let prog = loadProg();
+const correct = (line,rid) => arr(line.r).includes(rid);
+const unlocked = i => prog.unlockAll || i===0 || (LEVELS[i-1].id in prog.stars);
+const starStr = n => '★'.repeat(n)+'☆'.repeat(3-n);
+
+function updateBank(){
+  const got = LEVELS.reduce((s,L)=>s+(prog.stars[L.id]||0),0);
+  $('#starbank').textContent = `★ ${got}/${LEVELS.length*3}`;
+}
+
+/* ---------------- Home ---------------- */
+function showHome(){
+  S = null;
+  $('#play').classList.add('hidden'); $('#home').classList.remove('hidden');
+  const map = $('#map');
+  map.innerHTML = ZONES.map(z => `
+    <section class="zone">
+      <h3><span class="tag">${z.tag}</span>${z.title}</h3>
+      <p class="zdesc">${z.desc}</p>
+      <div class="tiles">${LEVELS.map((L,i)=> L.zone!==z.key ? '' : `
+        <button type="button" class="tile ${L.boss?'boss':''} ${unlocked(i)?'':'locked'} ${(L.id in prog.stars)?'done':''}" data-i="${i}" ${unlocked(i)?'':'disabled'}>
+          <span class="tcode">ด่าน ${L.id}</span>
+          <span class="ttl">${L.title}</span>
+          <span class="tstars">${(L.id in prog.stars)? starStr(prog.stars[L.id]) : (unlocked(i)?'ยังไม่ผ่าน':'ล็อกอยู่')}</span>
+        </button>`).join('')}</div>
+    </section>`).join('');
+  map.querySelectorAll('.tile').forEach(b => b.addEventListener('click', ()=> startLevel(+b.dataset.i)));
+  $('#unlockBtn').textContent = prog.unlockAll ? '🔒 ปิดโหมดผู้สอน' : '🔓 โหมดผู้สอน: ปลดล็อกทุกด่าน';
+  updateBank();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- Play ---------------- */
+let S = null;      // play state
+let drag = null;   // pointer gesture
+
+function startLevel(i){
+  const L = LEVELS[i];
+  closeModal();
+  const ids = [];
+  const add = id => { if(id && !ids.includes(id)) ids.push(id); };
+  L.lines.forEach(l => arr(l.r).forEach(add));
+  (L.decoys||[]).forEach(add);
+  (L.prewired||[]).forEach(add);
+  const order = shuffle(ids);
+  const color = {}; order.forEach((id,k)=> color[id]=PALETTE[k%PALETTE.length]);
+  S = { i, L, order, color,
+        wires: L.prewired ? L.prewired.slice() : L.lines.map(()=>null),
+        lit: L.lines.map(()=>false), bad:-1, attempts:0, status:'play', busy:false, sel:null, selR:null };
+
+  $('#home').classList.add('hidden'); $('#play').classList.remove('hidden');
+  $('#lvCode').textContent = `ด่าน ${L.id} • ${ZONES.find(z=>z.key===L.zone).title}`;
+  $('#lvTitle').textContent = L.title;
+  $('#lvStmt').innerHTML = `<b>โจทย์:</b> ${L.stmt}${L.bossNote?`<span class="bossnote">⚠ ${L.bossNote}</span>`:''}`;
+  math($('#lvStmt'));
+
+  const lines = $('#lines');
+  lines.innerHTML = L.lines.map((l,k)=>`
+    <div class="ln" data-i="${k}">
+      <span class="num">${k+1}</span>
+      <div class="txt">${l.t}</div>
+      <div class="sock"></div>
+      <span class="port" title="ลากจากจุดนี้"></span>
+    </div>`).join('');
+  math(lines);
+
+  const rs = $('#reasons');
+  rs.innerHTML = order.map(id=>`
+    <div class="rs" data-id="${id}" style="--c:${color[id]}">
+      <span class="port"></span>
+      <span class="lbl">${R[id].label}</span>
+      <button type="button" class="info" data-info="${id}" aria-label="ดูข้อความเต็ม">?</button>
+    </div>`).join('');
+  math(rs);
+
+  $('#bulb').classList.remove('on');
+  setStatus('info', L.boss
+    ? 'ตรวจสายที่ต่อไว้ทีละเส้น ถอดสายที่สงสัยด้วยปุ่ม ✕ แล้วต่อใหม่ หรือกดจ่ายไฟเพื่อหาสายเสียเส้นแรก'
+    : 'เริ่มต่อสาย: ลากจากบรรทัดไปยังเหตุผล หรือแตะบรรทัดแล้วแตะเหตุผล');
+  refresh();
+  window.scrollTo(0,0);
+  requestAnimationFrame(drawWires);
+  setTimeout(drawWires, 300);
+}
+
+function canEdit(k){ return S && S.status==='play' && !S.busy && !S.lit[k]; }
+
+function refresh(){
+  if(!S) return;
+  const {L} = S;
+  document.querySelectorAll('.ln').forEach(el=>{
+    const k = +el.dataset.i;
+    el.classList.toggle('lit', S.lit[k] && S.status!=='reveal');
+    el.classList.toggle('reveal', S.status==='reveal');
+    el.classList.toggle('short', S.bad===k);
+    el.classList.toggle('sel', S.sel===k);
+    const sock = el.querySelector('.sock');
+    const rid = S.wires[k] || '';
+    if(sock.dataset.rid !== rid || sock.dataset.locked !== String(!canEdit(k))){
+      sock.dataset.rid = rid; sock.dataset.locked = String(!canEdit(k));
+      sock.innerHTML = rid
+        ? `<span class="plug" style="--c:${S.color[rid]}">เพราะ: ${R[rid].label}${canEdit(k)?`<button type="button" class="x" data-unplug="${k}" aria-label="ถอดสาย">✕</button>`:''}</span>`
+        : `<span class="empty">ยังไม่ต่อสาย</span>`;
+      math(sock);
+    }
+  });
+  document.querySelectorAll('.rs').forEach(el=>{
+    const id = el.dataset.id;
+    el.classList.toggle('used', S.wires.includes(id));
+    el.classList.toggle('sel', S.selR===id);
+  });
+  const n = L.lines.length, w = S.wires.filter(Boolean).length;
+  $('#wired').textContent = `ต่อสายแล้ว ${w}/${n}`;
+  $('#bolts').innerHTML = [0,1,2].map(k=>`<span class="${k<S.attempts?'used':''}">⚡</span>`).join('');
+  $('#powerBtn').disabled = S.status!=='play' || S.busy || w<n;
+  $('#restartBtn').disabled = S.busy;
+  drawWires();
+}
+
+function portXY(el, side){
+  const b = $('#board').getBoundingClientRect();
+  const p = el.querySelector('.port').getBoundingClientRect();
+  return {x: p.left + p.width/2 - b.left, y: p.top + p.height/2 - b.top};
+}
+function curve(a, b){
+  const dx = Math.max(40, Math.abs(b.x-a.x)*0.5);
+  return `M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`;
+}
+function drawWires(){
+  if(!S) return;
+  const svg = $('#wires');
+  let html = '';
+  S.wires.forEach((rid,k)=>{
+    if(!rid) return;
+    const ln = document.querySelector(`.ln[data-i="${k}"]`);
+    const rs = document.querySelector(`.rs[data-id="${rid}"]`);
+    if(!ln||!rs) return;
+    const cls = S.status==='reveal' ? 'reveal' : S.bad===k ? 'short' : S.lit[k] ? 'lit' : '';
+    html += `<path class="wire ${cls}" stroke="${S.color[rid]}" d="${curve(portXY(ln),portXY(rs))}"/>`;
+  });
+  if(drag && drag.moved){
+    const ln = document.querySelector(`.ln[data-i="${drag.i}"]`);
+    const b = $('#board').getBoundingClientRect();
+    html += `<path class="wire temp" d="${curve(portXY(ln),{x:drag.x-b.left,y:drag.y-b.top})}"/>`;
+  }
+  svg.innerHTML = html;
+}
+
+function connect(k, rid){
+  if(!canEdit(k)) return;
+  S.wires[k] = rid;
+  if(S.bad===k) S.bad = -1;
+  S.sel = null; S.selR = null;
+  refresh();
+}
+
+function tapLine(k){
+  if(!canEdit(k)) return;
+  if(S.selR){ connect(k, S.selR); return; }
+  S.sel = (S.sel===k) ? null : k;
+  refresh();
+}
+function tapReason(id){
+  if(!S || S.status!=='play' || S.busy) return;
+  if(S.sel!==null){ connect(S.sel, id); return; }
+  S.selR = (S.selR===id) ? null : id;
+  refresh();
+}
+
+/* pointer handling */
+$('#lines').addEventListener('pointerdown', e=>{
+  if(!S) return;
+  const ln = e.target.closest('.ln'); if(!ln) return;
+  if(e.target.closest('[data-unplug]')) return;
+  const k = +ln.dataset.i;
+  const canDrag = canEdit(k) && (e.pointerType==='mouse' || !!e.target.closest('.port'));
+  drag = {i:k, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, moved:false, canDrag};
+  if(canDrag) e.preventDefault();
+});
+document.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  const d = Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0);
+  if(!drag.canDrag){ if(d>10) drag=null; return; }
+  if(d>6) drag.moved = true;
+  if(drag.moved){
+    drag.x=e.clientX; drag.y=e.clientY;
+    const el = document.elementFromPoint(e.clientX,e.clientY);
+    const over = el && el.closest('.rs');
+    document.querySelectorAll('.rs.hover').forEach(x=>{ if(x!==over) x.classList.remove('hover'); });
+    if(over) over.classList.add('hover');
+    drawWires();
+  }
+});
+document.addEventListener('pointerup', e=>{
+  if(!drag) return;
+  const d = drag; drag = null;
+  document.querySelectorAll('.rs.hover').forEach(x=>x.classList.remove('hover'));
+  if(d.moved){
+    const el = document.elementFromPoint(e.clientX,e.clientY);
+    const rs = el && el.closest('.rs');
+    if(rs) connect(d.i, rs.dataset.id); else drawWires();
+  } else {
+    tapLine(d.i);
+  }
+});
+document.addEventListener('pointercancel', ()=>{ drag=null; drawWires(); });
+
+$('#lines').addEventListener('click', e=>{
+  const u = e.target.closest('[data-unplug]'); if(!u) return;
+  const k = +u.dataset.unplug;
+  if(!canEdit(k)) return;
+  S.wires[k] = null; if(S.bad===k) S.bad=-1;
+  refresh();
+});
+$('#reasons').addEventListener('click', e=>{
+  const info = e.target.closest('[data-info]');
+  if(info){ openGuide(info.dataset.info); return; }
+  const rs = e.target.closest('.rs'); if(rs) tapReason(rs.dataset.id);
+});
+
+/* power */
+function wrongMsg(line, rid){
+  const r = R[rid];
+  if(line.traps && line.traps[rid]) return line.traps[rid];
+  if(S.L.trapsAll && S.L.trapsAll[rid]) return S.L.trapsAll[rid];
+  if(r.fake) return `ขั้ว «${r.label}» เป็น<b>ข้อความเท็จ</b> ตัวอย่างค้าน: ${r.counter}`;
+  return `«${r.label}» กล่าวว่า ${r.full} — ข้อนี้ไม่ได้ให้ข้อสรุปของบรรทัดนี้ ลองถามว่าบรรทัดนี้ได้มาจากอะไร`;
+}
+function spark(k){
+  const p = document.querySelector(`.ln[data-i="${k}"] .port`).getBoundingClientRect();
+  const s = document.createElement('div'); s.className='spark';
+  s.style.left = (p.left+p.width/2)+'px'; s.style.top = (p.top+p.height/2)+'px';
+  document.body.appendChild(s); setTimeout(()=>s.remove(), 700);
+}
+async function power(){
+  if(!S || S.busy || S.status!=='play' || S.wires.some(w=>!w)) return;
+  S.busy = true; S.attempts++; S.bad = -1; S.sel = null; S.selR = null;
+  setStatus('info', `⚡ จ่ายไฟครั้งที่ ${S.attempts}… กระแสกำลังไหล`);
+  refresh();
+  const lines = S.L.lines;
+  let fail = -1;
+  for(let k=0;k<lines.length;k++){
+    if(S.lit[k]) { continue; }
+    await sleep(320);
+    if(correct(lines[k], S.wires[k])){ S.lit[k]=true; refresh(); }
+    else { fail = k; break; }
+  }
+  S.busy = false;
+  if(fail<0){ win(); return; }
+  S.bad = fail;
+  spark(fail);
+  const left = 3 - S.attempts;
+  const msg = `<b>💥 ไฟช็อตที่บรรทัด ${fail+1}</b><br>${wrongMsg(lines[fail], S.wires[fail])}`;
+  if(left>0){
+    setStatus('err', `${msg}<br><span style="color:var(--muted)">บรรทัดที่ติดไฟแล้วถูกล็อกไว้ เหลือไฟอีก ${left} ครั้ง</span>`);
+  } else {
+    S.status = 'lost';
+    setStatus('err', `${msg}<br><b>ไฟหมดแล้ว</b>`, [
+      ['ดูเฉลย', reveal], ['↺ เริ่มด่านใหม่', ()=>startLevel(S.i)] ]);
+  }
+  refresh();
+}
+function win(){
+  S.status='won';
+  const stars = 4 - S.attempts;
+  const id = S.L.id;
+  prog.stars[id] = Math.max(prog.stars[id]||0, stars); saveProg(); updateBank();
+  $('#bulb').classList.add('on');
+  setStatus('ok', `<b>✨ QED!</b> วงจรสมบูรณ์ ได้ ${starStr(stars)}`);
+  refresh();
+  const cur = S;
+  setTimeout(()=>{ if(S===cur && S.status==='won') showResult(stars,false); }, 900);
+}
+function reveal(){
+  S.status='reveal';
+  S.wires = S.L.lines.map(l=>arr(l.r)[0]);
+  S.lit = S.L.lines.map(()=>true); S.bad=-1;
+  const id = S.L.id;
+  if(!(id in prog.stars)) { prog.stars[id]=0; saveProg(); updateBank(); }
+  setStatus('info', 'นี่คือเฉลย (สีฟ้า) — ด่านถัดไปปลดล็อกแล้ว ลองเล่นด่านนี้ใหม่เพื่อเก็บดาวได้');
+  refresh();
+  showResult(0,true);
+}
+
+function setStatus(kind, html, actions){
+  const el = $('#status');
+  el.className = 'status' + (kind==='err'?' err':kind==='ok'?' ok':'');
+  el.innerHTML = html + (actions ? `<div class="acts">${actions.map((a,k)=>`<button type="button" class="btn small" data-act="${k}">${a[0]}</button>`).join('')}</div>` : '');
+  if(actions) el.querySelectorAll('[data-act]').forEach(b=> b.addEventListener('click', actions[+b.dataset.act][1]));
+  math(el);
+}
+
+/* result modal */
+function showResult(stars, revealed){
+  const L = S.L, i = S.i, hasNext = i < LEVELS.length-1;
+  const box = $('#mbox');
+  box.innerHTML = `
+    <h2>${revealed ? 'เฉลยด่าน '+L.id : 'ผ่านด่าน '+L.id+'!'}</h2>
+    <div style="color:var(--muted)">${L.title}</div>
+    <div class="bigstars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(3-stars)}</span></div>
+    <div><b>สรุปเหตุผลของแต่ละบรรทัด</b></div>
+    <ol class="sumlist">${L.lines.map((l,k)=>`
+      <li><span class="n">${k+1}</span><div>${l.t}
+        <div class="why">เพราะ ${arr(l.r).map(r=>R[r].label).join(' หรือ ')}</div>
+        ${l.note?`<div class="note">${l.note}</div>`:''}</div></li>`).join('')}</ol>
+    <div class="macts">
+      <button type="button" class="btn" id="mMap">แผนที่ด่าน</button>
+      <button type="button" class="btn" id="mAgain">เล่นซ้ำ</button>
+      ${hasNext?`<button type="button" class="btn power" id="mNext">ด่านถัดไป →</button>`:''}
+    </div>`;
+  math(box);
+  $('#modal').classList.add('open');
+  $('#mMap').onclick = ()=>{ closeModal(); showHome(); };
+  $('#mAgain').onclick = ()=>{ closeModal(); startLevel(i); };
+  if(hasNext) $('#mNext').onclick = ()=>{ closeModal(); startLevel(i+1); };
+}
+function closeModal(){ $('#modal').classList.remove('open'); }
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+
+/* guide */
+function buildGuide(){
+  const body = $('#guideBody');
+  body.innerHTML = GUIDE.map(g=>`
+    <section class="gsec"><h4>${g.h}</h4>
+      ${g.ids.map(id=>`<div class="gitem" id="g-${id}"><b>${R[id].fake ? 'ข้อความ' : R[id].label}</b>${R[id].full}</div>`).join('')}
+    </section>`).join('');
+  math(body);
+}
+function openGuide(id){
+  $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
+  document.querySelectorAll('.gitem.flash').forEach(x=>x.classList.remove('flash'));
+  if(id){
+    const el = document.getElementById('g-'+id);
+    if(el){ el.classList.add('flash'); el.scrollIntoView({block:'center'}); }
+  }
+}
+function closeGuide(){ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); }
+$('#guideBtn').addEventListener('click', ()=>openGuide());
+$('#closeGuide').addEventListener('click', closeGuide);
+$('#scrim').addEventListener('click', closeGuide);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeGuide(); closeModal(); } });
+
+/* buttons */
+$('#powerBtn').addEventListener('click', power);
+$('#restartBtn').addEventListener('click', ()=>{ if(S) startLevel(S.i); });
+$('#backBtn').addEventListener('click', showHome);
+$('#unlockBtn').addEventListener('click', ()=>{ prog.unlockAll=!prog.unlockAll; saveProg(); showHome(); });
+$('#resetBtn').addEventListener('click', ()=>{
+  if(confirm('ล้างดาวและความคืบหน้าทั้งหมด?')){ prog={stars:{},unlockAll:false}; saveProg(); showHome(); }
+});
+window.addEventListener('resize', drawWires);
+if(window.ResizeObserver) new ResizeObserver(()=>drawWires()).observe($('#board'));
+
+function init(){ buildGuide(); showHome(); }
+if(document.readyState==='complete') init(); else window.addEventListener('load', init);
+</script>
+</body>
+</html>
